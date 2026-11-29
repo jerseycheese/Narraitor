@@ -4,6 +4,38 @@ Releases get tagged manually from `develop` and fast-forwarded to `main`. Each e
 
 ---
 
+## v1.13.2 - 2026-11-29
+
+v1.13.2 moves the default Gemini text model to `gemini-3.6-flash` ahead of Google's 2026-12-01 reroute of `gemini-2.5-flash` to a smaller model. It also fixes a set of ways a story could be lost, overwritten, or left behind after a reload, a second tab, or a delete.
+
+**What's in this release**
+
+- The default Gemini text model is now `gemini-3.6-flash`, sent with the minimal thinking level ([#2339](https://github.com/jerseycheese/Narraitor/pull/2339) and [#2342](https://github.com/jerseycheese/Narraitor/pull/2342), for [#2330](https://github.com/jerseycheese/Narraitor/issues/2330)).
+- A tab that missed a newer save can no longer write its old copy over it. It stops saving and asks for a reload ([#2345](https://github.com/jerseycheese/Narraitor/pull/2345), for [#2343](https://github.com/jerseycheese/Narraitor/issues/2343)).
+- A save that aborts at commit now raises the storage warning instead of counting as written ([#2347](https://github.com/jerseycheese/Narraitor/pull/2347), for [#2344](https://github.com/jerseycheese/Narraitor/issues/2344)).
+- "Start New Session" works while a story is on screen ([#2349](https://github.com/jerseycheese/Narraitor/pull/2349), for [#2348](https://github.com/jerseycheese/Narraitor/issues/2348)), and reloading afterwards keeps that new story and its inventory ([#2327](https://github.com/jerseycheese/Narraitor/pull/2327), for [#2326](https://github.com/jerseycheese/Narraitor/issues/2326)).
+- Returning to a character resumes the story played last ([#2332](https://github.com/jerseycheese/Narraitor/pull/2332), for [#2331](https://github.com/jerseycheese/Narraitor/issues/2331)).
+- Pressing Play on another world leaves the active session alone ([#2346](https://github.com/jerseycheese/Narraitor/pull/2346), for [#2341](https://github.com/jerseycheese/Narraitor/issues/2341)).
+- Reloading on "Story Complete" keeps the ending on screen ([#2356](https://github.com/jerseycheese/Narraitor/pull/2356), for [#2355](https://github.com/jerseycheese/Narraitor/issues/2355)).
+- A reload between a passage and its choices now generates the missing choices ([#2351](https://github.com/jerseycheese/Narraitor/pull/2351), for [#2350](https://github.com/jerseycheese/Narraitor/issues/2350)).
+- Clearing a world setting, or setting it to 0, no longer makes later backups impossible to restore. Files already exported that way import with default values ([#2354](https://github.com/jerseycheese/Narraitor/pull/2354), for [#2353](https://github.com/jerseycheese/Narraitor/issues/2353)).
+- Deleting a character removes its story, journal and session from exports ([#2329](https://github.com/jerseycheese/Narraitor/pull/2329), for [#2328](https://github.com/jerseycheese/Narraitor/issues/2328)). Deleting a character or world also removes its saved choices from the browser ([#2357](https://github.com/jerseycheese/Narraitor/pull/2357), for [#2352](https://github.com/jerseycheese/Narraitor/issues/2352)).
+- `next` moves to 15.5.29 to clear three advisories ([#2340](https://github.com/jerseycheese/Narraitor/pull/2340), for [#2338](https://github.com/jerseycheese/Narraitor/issues/2338)).
+- The domain glossary is now `GLOSSARY.md`, and the README drops the game link ([#2337](https://github.com/jerseycheese/Narraitor/pull/2337), [#2325](https://github.com/jerseycheese/Narraitor/pull/2325)). Neither changes the app.
+
+**Known incomplete**
+
+- A Gemini provider that was already saved keeps its saved model, so one saved on `gemini-2.5-flash` is still subject to Google's reroute.
+- The live contract test wasn't run against the new default, so no real call to `gemini-3.6-flash` backs this release.
+- Choices left over from deletes made before this release stay in the browser.
+- Chapters, scene state and the thread-ledger ending gate remain switched off.
+
+**What's next**
+
+- v1 takes bug fixes only. Chapters won't be switched on ([#2265](https://github.com/jerseycheese/Narraitor/issues/2265)).
+
+---
+
 ## v1.13.1 - 2026-11-02
 
 v1.13.1 fixes a player's report: after ending a story, New Story could load forever, and one character's story could leak into another's in the same world. It also fixes the lethal-draft check and the session-break turn count, and clears new security advisories in dependencies. The chapter work from the v1.14 milestone is in this tag but stays switched off.
