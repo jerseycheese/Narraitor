@@ -37,10 +37,13 @@ world a first-class authored object. Its attributes, skills, tone, and rules are
 generator reads on every turn, so a hardboiled noir world and a high-fantasy world produce
 measurably different narration from the same engine.
 
-Two structural commitments a neighboring product can't casually copy. Choices carry tracked
-consequences across turns, meaning an alignment axis and a trust contract rather than branching
-text. And there's no server-side account or database, so the player's key and the player's data
-both stay on their machine.
+Two structural commitments back that up. Choices carry tracked consequences across turns,
+meaning an alignment axis and a trust contract rather than branching text. And there's no
+server-side account or database. The player's data stays in their browser. Their key is
+encrypted there and passes through the app's API route only to make each request.
+
+Neither authored worlds nor tracked consequences is unique on its own. Other generated-story
+products offer versions of both (checked 2026-11-29).
 
 ## Operating Context
 
