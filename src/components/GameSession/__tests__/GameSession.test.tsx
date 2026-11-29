@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import GameSession from '../GameSession';
+import { trackTurn } from '@/lib/narrative/inFlightTurns';
 import {
   createMockWorld,
   createMockCharacter,
@@ -242,6 +243,33 @@ describe('GameSession', () => {
       renderGameSession({ worldId: 'world-1', disableAutoResume: false });
       const activeSession = screen.getByTestId('active-game-session');
       expect(activeSession).toHaveAttribute('data-session-id', 'resumed-session-123');
+    });
+  });
+
+  describe('a turn left running by an earlier visit', () => {
+    it('holds the play screen until that turn finishes, then offers a fresh start on it', async () => {
+      sessionStore = createMockSessionStore({ status: 'active', id: 'session-mid-turn' });
+      let failTurn: (error: Error) => void = () => {};
+      const turn = trackTurn(
+        'session-mid-turn',
+        new Promise((_resolve, reject) => {
+          failTurn = reject;
+        })
+      );
+      turn.catch(() => {});
+
+      const clearGenerationError = jest.spyOn(
+        require('@/state/narrativeStore').useNarrativeStore.getState(),
+        'clearGenerationError'
+      );
+      renderGameSession();
+      expect(screen.getByTestId('game-session-skeleton')).toBeInTheDocument();
+      expect(screen.queryByTestId('active-game-session')).not.toBeInTheDocument();
+
+      failTurn(new Error('provider down'));
+
+      expect(await screen.findByTestId('active-game-session')).toBeInTheDocument();
+      expect(clearGenerationError).toHaveBeenCalled();
     });
   });
 

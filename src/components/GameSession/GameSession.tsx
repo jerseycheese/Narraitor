@@ -6,10 +6,12 @@ import { GameSessionState } from '@/types/game.types';
 import { useSessionStore } from '@/state/sessionStore';
 import { useNarrativeStore } from '@/state/narrativeStore';
 import { generateUniqueId } from '@/lib/utils/generateId';
+import { getInFlightTurn } from '@/lib/narrative/inFlightTurns';
 import { useGameSessionState } from './hooks/useGameSessionState';
 import GameSessionLoading from './GameSessionLoading';
 import GameSessionError from './GameSessionError';
 import ActiveGameSession from './ActiveGameSession';
+import { GameSessionSkeleton } from './GameSessionSkeleton';
 import GameSessionResume from './GameSessionResume';
 import { ErrorDisplay } from '@/components/ui/ErrorDisplay';
 import { Button } from '@/components/ui/button';
@@ -25,6 +27,35 @@ interface GameSessionProps {
   initialState?: Partial<GameSessionState>;
   disableAutoResume?: boolean; // For testing/dev harnesses
 }
+
+/**
+ * Holds the play screen back while a turn from an earlier visit is still
+ * running. Mounted mid-turn, the screen offers the answered choice again and a
+ * second pick saves a second passage for it.
+ */
+const AfterInFlightTurn: React.FC<{ sessionId: string; children: React.ReactNode }> = ({
+  sessionId,
+  children,
+}) => {
+  const [earlierTurn, setEarlierTurn] = useState(() => getInFlightTurn(sessionId));
+
+  useEffect(() => {
+    if (!earlierTurn) return;
+    let isMounted = true;
+    void earlierTurn.then(() => {
+      if (!isMounted) return;
+      // The new screen can't retry a turn it didn't start, so a failed one
+      // comes back as its unanswered choices, the same as after a reload.
+      useNarrativeStore.getState().clearGenerationError();
+      setEarlierTurn(undefined);
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [earlierTurn]);
+
+  return earlierTurn ? <GameSessionSkeleton /> : <>{children}</>;
+};
 
 /**
  * GameSession component that manages the game session state and UI
@@ -399,22 +430,23 @@ const GameSession: React.FC<GameSessionProps> = ({
   if (sessionState.status === 'active' || sessionState.status === 'paused' || sessionState.status === 'loading') {
     // Use the new narrative integration component
     return (
-      <ActiveGameSession
-        // A replaced session must not inherit the last one's selected choice,
-        // which would answer the new opening scene on the player's behalf.
-        key={stableSessionId}
-        worldId={worldId}
-        sessionId={stableSessionId}
-        world={world}
-        // Map 'loading' to 'active' to keep the UI enabled
-        status={sessionState.status === 'paused' ? 'paused' : 'active'}
-        onChoiceSelected={handleSelectChoice}
-        onStartNew={onStartNew}
-        onBack={onBack}
-        choices={sessionState.playerChoices || []}
-        // Kick off generation in both 'active' and 'loading' states
-        triggerGeneration={sessionState.status === 'active' || sessionState.status === 'loading'}
-      />
+      // A replaced session must not inherit the last one's selected choice,
+      // which would answer the new opening scene on the player's behalf.
+      <AfterInFlightTurn key={stableSessionId} sessionId={stableSessionId}>
+        <ActiveGameSession
+          worldId={worldId}
+          sessionId={stableSessionId}
+          world={world}
+          // Map 'loading' to 'active' to keep the UI enabled
+          status={sessionState.status === 'paused' ? 'paused' : 'active'}
+          onChoiceSelected={handleSelectChoice}
+          onStartNew={onStartNew}
+          onBack={onBack}
+          choices={sessionState.playerChoices || []}
+          // Kick off generation in both 'active' and 'loading' states
+          triggerGeneration={sessionState.status === 'active' || sessionState.status === 'loading'}
+        />
+      </AfterInFlightTurn>
     );
   }
   
