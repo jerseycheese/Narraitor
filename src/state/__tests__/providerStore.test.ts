@@ -24,6 +24,7 @@ import {
   type AddProviderInput,
 } from '../providerStore';
 import { clearEncryptionKey } from '@/lib/storage/encryption';
+import { DEFAULT_TEXT_MODEL } from '@/lib/ai/config';
 
 function makeInput(overrides: Partial<AddProviderInput> = {}): AddProviderInput {
   return {
@@ -205,6 +206,45 @@ describe('providerStore', () => {
     try {
       await useProviderStore.persist.rehydrate();
       expect(setItemMock).not.toHaveBeenCalled();
+    } finally {
+      useProviderStore.persist.setOptions({ storage: originalStorage });
+    }
+  });
+
+  test('rehydration moves a Gemini provider saved on the retired model to the default', async () => {
+    const originalStorage = useProviderStore.persist.getOptions().storage;
+    const saved = (type: string, model: string) => ({
+      type,
+      model,
+      encryptedApiKey: 'saved-key',
+    });
+    useProviderStore.persist.setOptions({
+      storage: {
+        getItem: jest.fn().mockResolvedValue({
+          version: 1,
+          state: {
+            providers: {
+              retired: saved('gemini', 'gemini-2.5-flash'),
+              picked: saved('gemini', 'gemini-2.5-pro'),
+              other: saved('openai-compatible', 'gemini-2.5-flash'),
+            },
+            activeProviderId: 'retired',
+            validationStatus: {},
+          },
+        }),
+        setItem: jest.fn(),
+        removeItem: jest.fn(),
+      },
+    });
+
+    try {
+      await useProviderStore.persist.rehydrate();
+      const { providers, activeProviderId } = useProviderStore.getState();
+      expect(providers.retired.model).toBe(DEFAULT_TEXT_MODEL);
+      expect(providers.retired.encryptedApiKey).toBe('saved-key');
+      expect(providers.picked.model).toBe('gemini-2.5-pro');
+      expect(providers.other.model).toBe('gemini-2.5-flash');
+      expect(activeProviderId).toBe('retired');
     } finally {
       useProviderStore.persist.setOptions({ storage: originalStorage });
     }

@@ -323,7 +323,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
           <p>
             Long turns usually mean the provider is under load. Wait a moment and
             retry the turn. If it keeps timing out, switching the model from{' '}
-            <code>gemini-2.5-pro</code> to <code>gemini-2.5-flash</code> under
+            <code>gemini-2.5-pro</code> to <code>gemini-3.6-flash</code> under
             Settings, Providers is the fastest thing to try.
           </p>
         ),
