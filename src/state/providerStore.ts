@@ -10,6 +10,7 @@ import {
   type EncryptedPayload,
 } from '@/lib/storage/encryption';
 import { validateProviderKey } from '@/lib/ai/validateProviderClient';
+import { DEFAULT_TEXT_MODEL } from '@/lib/ai/config';
 import type {
   AdvancedSettings,
   ProviderConfig,
@@ -18,6 +19,8 @@ import type {
 } from '@/types/provider.types';
 
 const STORE_NAME = 'narraitor-provider-store';
+// Google reroutes this ID to a smaller model from 2026-12-01.
+const RETIRED_GEMINI_MODEL = 'gemini-2.5-flash';
 
 /**
  * Input for saving a provider. The plaintext key comes in here and is encrypted
@@ -80,6 +83,33 @@ const INITIAL_STATE = {
   error: null as string | null,
   loading: false,
 };
+
+type PersistedProviderState = Pick<
+  ProviderStore,
+  'providers' | 'activeProviderId' | 'validationStatus'
+>;
+
+const preserveProviderState = createPreserveMigrate<PersistedProviderState>(() => ({
+  providers: INITIAL_STATE.providers,
+  activeProviderId: INITIAL_STATE.activeProviderId,
+  validationStatus: INITIAL_STATE.validationStatus,
+}));
+
+function moveOffRetiredGeminiModel(
+  state: PersistedProviderState
+): PersistedProviderState {
+  const providers = { ...state.providers };
+  const retired = Object.entries(providers).filter(
+    ([, config]) =>
+      config.type === 'gemini' && config.model === RETIRED_GEMINI_MODEL
+  );
+  if (retired.length === 0) return state;
+
+  for (const [id, config] of retired) {
+    providers[id] = { ...config, model: DEFAULT_TEXT_MODEL };
+  }
+  return { ...state, providers };
+}
 
 let hasHydrated = false;
 const hydrationListeners = new Set<() => void>();
@@ -259,7 +289,7 @@ export const useProviderStore = create<ProviderStore>()(
     {
       name: STORE_NAME,
       storage: createProviderStorage(),
-      version: 1,
+      version: 2,
       onRehydrateStorage: () => {
         notifyHydrationChange(false);
         return () => {
@@ -273,12 +303,10 @@ export const useProviderStore = create<ProviderStore>()(
       }),
       // This record holds the player's encrypted provider key. Without a
       // migrate, a version bump here would drop it and send them back to the
-      // key screen with no warning, so preserve is the only safe default.
-      migrate: createPreserveMigrate(() => ({
-        providers: INITIAL_STATE.providers,
-        activeProviderId: INITIAL_STATE.activeProviderId,
-        validationStatus: INITIAL_STATE.validationStatus,
-      })),
+      // key screen with no warning, so every record is carried over. The model
+      // move runs once, which leaves a later deliberate pick alone.
+      migrate: (persistedState) =>
+        moveOffRetiredGeminiModel(preserveProviderState(persistedState)),
     }
   )
 );

@@ -63,7 +63,10 @@ describe('ProvidersSettingsPage hydration', () => {
         expect(screen.getByText('Loading providers...')).toBeInTheDocument();
       } finally {
         await act(async () => {
-          finishRead({ state: persistedState, version: 1 });
+          finishRead({
+            state: persistedState,
+            version: useProviderStore.persist.getOptions().version!,
+          });
           await hydration;
         });
         useProviderStore.persist.setOptions({ storage: originalStorage });
