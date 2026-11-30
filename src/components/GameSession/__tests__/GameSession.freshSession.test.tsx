@@ -14,6 +14,7 @@ import { useNarrativeStore } from '@/state/narrativeStore';
 import { useWorldStore } from '@/state/worldStore';
 import { useCharacterStore } from '@/state/characterStore';
 import { createMockWorld, createMockCharacter } from '@/lib/test-utils';
+import { cleanupCharacterSessions } from '@/lib/utils/sessionCleanup';
 
 jest.unmock('@/state/worldStore');
 jest.unmock('@/state/characterStore');
@@ -321,6 +322,9 @@ describe('ended sessions without ?fresh=true', () => {
     });
     expect(useSessionStore.getState().characterId).toBe('character-2');
     unmount();
+    // A picture still being made when the player switches lands afterwards.
+    const keptId = useNarrativeStore.getState().getEndingForSession(endedSessionId)!.id;
+    useNarrativeStore.getState().setEndingImageUrl(keptId, 'data:image/webp;base64,abc');
 
     useCharacterStore.setState({ currentCharacterId: 'character-1' });
     await act(async () => {
@@ -330,6 +334,16 @@ describe('ended sessions without ?fresh=true', () => {
       'The gate closes behind you.'
     );
     expect(useSessionStore.getState().id).toBe(endedSessionId);
+    expect(useNarrativeStore.getState().currentEnding?.imageUrl).toBe(
+      'data:image/webp;base64,abc'
+    );
+
+    await act(async () => {
+      await cleanupCharacterSessions('character-1');
+    });
+    useNarrativeStore.getState().setEndingImageUrl(keptId, 'data:image/webp;base64,late');
+    const { segments, currentEnding } = useNarrativeStore.getState();
+    expect(JSON.stringify({ segments, currentEnding })).not.toContain('data:image');
   });
 
   it('shows the kept ending when a finished save is resumed before the play screen mounts', async () => {

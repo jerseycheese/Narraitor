@@ -30,9 +30,12 @@ import { buildStoryFromCheckpoints } from '@/lib/narrative/storyCheckpointHelper
 import { generateEndingImage as requestEndingImage } from '@/lib/api/endingImageApi';
 import { capitalize } from '@/lib/utils/formatters';
 import { useImageGenerationSupport } from '@/hooks/useImageGenerationSupport';
+import { downscalePortraitDataUrl } from '@/lib/portraits/portraitUpload';
 
 import Logger from '@/lib/utils/logger';
 const logger = new Logger('EndingScreen');
+
+const ENDING_IMAGE_WIDTH_PX = 1280;
 
 /**
  * EndingScreen displays the story ending with narrative closure
@@ -48,7 +51,7 @@ export function EndingScreen() {
     endingError,
     // clearEnding, // Not currently used
     getSessionSegments,
-    updateCurrentEnding,
+    setEndingImageUrl,
   } = useNarrativeStore();
 
   // Scope to the entity maps (via useShallow) so the ending screen doesn't
@@ -129,21 +132,13 @@ export function EndingScreen() {
         characterName: character?.name,
         recentNarrative,
       });
-      setEndingImage(data.imageUrl);
-
-      // Update the ending in the store with the image URL
-      // Use functional update to avoid race conditions with stale closures
-      const endingIdToUpdate = currentEnding.id;
-      updateCurrentEnding((current) => {
-        // Only update if this is still the same ending
-        if (!current || current.id !== endingIdToUpdate) {
-          return current;
-        }
-        return {
-          ...current,
-          imageUrl: data.imageUrl,
-        };
-      });
+      // A generated picture is a data URL of a megabyte or more, and it's saved
+      // with the story, so shrink it to the hero's width first.
+      const imageUrl = data.imageUrl.startsWith('data:image/')
+        ? await downscalePortraitDataUrl(data.imageUrl, ENDING_IMAGE_WIDTH_PX)
+        : data.imageUrl;
+      setEndingImage(imageUrl);
+      setEndingImageUrl(currentEnding.id, imageUrl);
     } catch (error) {
       logger.error('Failed to load ending image:', error);
       setImageError("Couldn't load the ending image.");
@@ -157,7 +152,7 @@ export function EndingScreen() {
     characters,
     worlds,
     getSessionSegments,
-    updateCurrentEnding,
+    setEndingImageUrl,
   ]);
 
   // Ending image generation is purely decorative and manually triggered
@@ -295,7 +290,7 @@ export function EndingScreen() {
               className="component-ending-screen-hero-image"
               src={endingImage}
               alt={`${capitalize(currentEnding.tone)} ending for ${character?.name || 'the character'}'s story`}
-              width={1280}
+              width={ENDING_IMAGE_WIDTH_PX}
               height={720}
               priority
             />

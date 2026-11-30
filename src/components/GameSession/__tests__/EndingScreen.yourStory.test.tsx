@@ -25,6 +25,8 @@ const mockUseCharacterStore = useCharacterStore as jest.MockedFunction<typeof us
 const mockUseWorldStore = useWorldStore as jest.MockedFunction<typeof useWorldStore>;
 const mockUseSessionStore = useSessionStore as jest.MockedFunction<typeof useSessionStore>;
 
+const mockSetEndingImageUrl = jest.fn();
+
 const mockEnding: StoryEnding = {
   id: 'ending-1',
   sessionId: 'session-1',
@@ -57,7 +59,7 @@ const setupStores = (checkpoints: StoryCheckpoint[] = [], ending: StoryEnding = 
     isGeneratingEnding: false,
     endingError: null,
     getSessionSegments: jest.fn(() => []),
-    updateCurrentEnding: jest.fn(),
+    setEndingImageUrl: mockSetEndingImageUrl,
     clearEnding: jest.fn(),
     clearSessionSegments: jest.fn(),
     clearSessionDecisions: jest.fn(),
@@ -308,6 +310,12 @@ describe('EndingScreen - Ending image is manually triggered', () => {
     fireEvent.click(screen.getByRole('button', { name: /generate ending image/i }));
 
     await waitFor(() => expect(mockRequestEndingImage).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mockSetEndingImageUrl).toHaveBeenCalledWith(
+        'ending-1',
+        'https://example.com/ending.png'
+      )
+    );
   });
 });
 

@@ -249,10 +249,26 @@ export const createNarrativeEndingActions = (
 
   setCurrentEnding: (ending: StoryEnding | null) => set({ currentEnding: ending, endingError: null }),
 
-  updateCurrentEnding: (updater: (ending: StoryEnding | null) => StoryEnding | null) => set((state) => ({
-    currentEnding: updater(state.currentEnding),
-    endingError: null
-  })),
+  // The player may have moved on while the picture was being made, so it also goes
+  // on the copy kept with the story. A deleted story matches nothing.
+  setEndingImageUrl: (endingId: EntityID, imageUrl: string) => set((state) => {
+    const segments = { ...state.segments };
+    Object.values(state.segments).forEach((segment) => {
+      const { endingData } = segment.metadata;
+      if (endingData?.id !== endingId) return;
+      segments[segment.id] = {
+        ...segment,
+        metadata: { ...segment.metadata, endingData: { ...endingData, imageUrl } },
+      };
+    });
+
+    const { currentEnding } = state;
+    return {
+      segments,
+      currentEnding:
+        currentEnding?.id === endingId ? { ...currentEnding, imageUrl } : currentEnding,
+    };
+  }),
 
   saveEndingToHistory: () => {
     const state = get();
