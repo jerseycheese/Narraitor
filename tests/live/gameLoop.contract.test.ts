@@ -1,7 +1,3 @@
-/**
- * @jest-environment node
- */
-
 import { NextRequest } from 'next/server';
 import { POST as generateTurn } from '@/app/api/narrative/generate/route';
 import { POST as generateChoices } from '@/app/api/narrative/choices/route';
