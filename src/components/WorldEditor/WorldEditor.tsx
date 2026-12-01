@@ -23,7 +23,9 @@ const logger = new Logger('WorldEditor');
 
 const WorldEditor: React.FC<WorldEditorProps> = ({ worldId }) => {
   const router = useRouter();
-  const [world, setWorld] = useState<World | null>(null);
+  // Only what the player changed. Everything else follows the store, so a write
+  // that lands mid-edit (a background world image) can't undo unsaved typing.
+  const [edits, setEdits] = useState<Partial<World>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -33,6 +35,7 @@ const WorldEditor: React.FC<WorldEditorProps> = ({ worldId }) => {
   const storeWorlds = useWorldStore((state) => state.worlds);
   const storeLoading = useWorldStore((state) => state.loading);
   const fetchWorlds = useWorldStore((state) => state.fetchWorlds);
+  const world: World | null = storeWorld ? { ...storeWorld, ...edits } : null;
 
   // Kick off store hydration on mount
   useEffect(() => {
@@ -55,7 +58,6 @@ const WorldEditor: React.FC<WorldEditorProps> = ({ worldId }) => {
     }
 
     if (storeWorld) {
-      setWorld(storeWorld);
       setError(null);
       setLoading(false);
       return;
@@ -95,8 +97,7 @@ const WorldEditor: React.FC<WorldEditorProps> = ({ worldId }) => {
 
   // Update world state when form sections change
   const handleWorldChange = (updates: Partial<World>) => {
-    if (!world) return;
-    setWorld({ ...world, ...updates });
+    setEdits((current) => ({ ...current, ...updates }));
   };
 
   if (loading) {
