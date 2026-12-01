@@ -62,8 +62,11 @@ const CharacterEditor: React.FC<CharacterEditorProps> = ({ characterId }) => {
         return;
       }
 
-      // Initialize editing copy from store
-      setEditingCharacter(storeCharacter);
+      // Seed the editing copy once. Later store writes (a new portrait, say)
+      // must not replace what the player has typed but not saved.
+      setEditingCharacter((current) =>
+        current?.id === storeCharacter.id ? current : storeCharacter
+      );
       setWorld(worldData);
       setLoadError(null); // Clear any previous errors
       setLoading(false);
@@ -114,7 +117,10 @@ const CharacterEditor: React.FC<CharacterEditorProps> = ({ characterId }) => {
     setSaving(true);
     try {
       const { updateCharacter } = useCharacterStore.getState();
-      updateCharacter(characterId, editingCharacter);
+      // Only the fields this form edits. The editing copy is a snapshot, so
+      // saving all of it would undo anything else written to the character since.
+      const { name, level, isPlayer, background, attributes, skills } = editingCharacter;
+      updateCharacter(characterId, { name, level, isPlayer, background, attributes, skills });
 
       router.push(`/characters/${characterId}`);
     } catch (err) {
@@ -134,6 +140,12 @@ const CharacterEditor: React.FC<CharacterEditorProps> = ({ characterId }) => {
     router.push('/characters');
   };
   
+  // Portrait changes save straight away, so they go to the store and the editing copy.
+  const applyPortrait = (portrait: Character['portrait']) => {
+    setEditingCharacter((current) => current && { ...current, portrait });
+    useCharacterStore.getState().updateCharacter(characterId, { portrait });
+  };
+
   const handleGeneratePortrait = async (customDescription?: string) => {
     if (!editingCharacter || !world) return;
 
@@ -146,9 +158,7 @@ const CharacterEditor: React.FC<CharacterEditorProps> = ({ characterId }) => {
         customDescription: customDescription,
       });
 
-      // Update both local editing state and store
-      setEditingCharacter({ ...editingCharacter, portrait });
-      useCharacterStore.getState().updateCharacter(characterId, { portrait });
+      applyPortrait(portrait);
     } catch (error) {
       logger.error('Failed to generate portrait:', error);
       setPortraitError(formatPlainLanguageError(error));
@@ -181,10 +191,7 @@ const CharacterEditor: React.FC<CharacterEditorProps> = ({ characterId }) => {
           characterName={editingCharacter.name}
           generatingPortrait={generatingPortrait}
           onGeneratePortrait={handleGeneratePortrait}
-          onRemovePortrait={() => {
-            setEditingCharacter({ ...editingCharacter, portrait: undefined });
-            useCharacterStore.getState().updateCharacter(characterId, { portrait: undefined });
-          }}
+          onRemovePortrait={() => applyPortrait(undefined)}
           error={portraitError}
         />
       </CollapsibleSection>
