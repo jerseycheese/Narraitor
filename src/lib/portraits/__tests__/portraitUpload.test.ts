@@ -75,6 +75,15 @@ describe('downscalePortraitDataUrl', () => {
       MAX_PORTRAIT_EDGE_PX,
       MAX_PORTRAIT_EDGE_PX / 2
     );
+
+    await downscalePortraitDataUrl(original, 1280);
+    expect(drawImage).toHaveBeenLastCalledWith(
+      expect.anything(),
+      0,
+      0,
+      1280,
+      640
+    );
   });
 });
 

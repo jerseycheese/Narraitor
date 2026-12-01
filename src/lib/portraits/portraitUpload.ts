@@ -68,12 +68,13 @@ function loadImage(dataUrl: string): Promise<HTMLImageElement | null> {
 }
 
 /**
- * Shrinks the image to MAX_PORTRAIT_EDGE_PX on its longest edge. Returns the
- * original data URL untouched when there's no 2D canvas to draw on (server
- * render, jsdom) or the browser can't decode what was picked.
+ * Shrinks the image to maxEdgePx on its longest edge. Returns the original
+ * data URL untouched when there's no 2D canvas to draw on (server render,
+ * jsdom) or the browser can't decode the image.
  */
 export async function downscalePortraitDataUrl(
-  dataUrl: string
+  dataUrl: string,
+  maxEdgePx: number = MAX_PORTRAIT_EDGE_PX
 ): Promise<string> {
   const canvas = document.createElement('canvas');
 
@@ -90,7 +91,7 @@ export async function downscalePortraitDataUrl(
 
   const scale = Math.min(
     1,
-    MAX_PORTRAIT_EDGE_PX / Math.max(image.width, image.height)
+    maxEdgePx / Math.max(image.width, image.height)
   );
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);

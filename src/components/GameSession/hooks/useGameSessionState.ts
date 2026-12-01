@@ -245,7 +245,8 @@ export const useGameSessionState = ({
 
     // Get current store state to check for existing session
     const currentStoreState = useSessionStore.getState();
-    const { isSessionEnded, currentEnding } = useNarrativeStore.getState();
+    const { isSessionEnded, getEndingForSession, setCurrentEnding } =
+      useNarrativeStore.getState();
     const isActiveMatch =
       currentStoreState.status === 'active' &&
       currentStoreState.worldId === worldId &&
@@ -270,10 +271,12 @@ export const useGameSessionState = ({
     //   to show leaves the play screen on its loading skeleton forever. That state
     //   persists, so this recovers players who are already stuck there. A saved
     //   ending stays on screen: it's the only copy.
-    const isStuckOnEndedSession =
-      !!currentStoreState.id &&
-      isSessionEnded(currentStoreState.id) &&
-      currentEnding?.sessionId !== currentStoreState.id;
+    const isEndedSession =
+      !!currentStoreState.id && isSessionEnded(currentStoreState.id);
+    const keptEnding = isEndedSession
+      ? getEndingForSession(currentStoreState.id!)
+      : null;
+    const isStuckOnEndedSession = isEndedSession && !keptEnding;
     if (
       isActiveMatch &&
       worldExists &&
@@ -292,6 +295,8 @@ export const useGameSessionState = ({
     // it on pagehide, and this remount path skips initializeSession/resumeSavedSession,
     // so without this a crash before the next save would leave no marker.
     if (!disableAutoResume && isActiveMatch) {
+      // The dashboard resumes a save before the play screen mounts.
+      if (keptEnding) setCurrentEnding(keptEnding);
       currentStoreState.refreshRecoveryMarker?.();
       return;
     }
@@ -306,8 +311,16 @@ export const useGameSessionState = ({
       // Check if there's a saved session for this world/character combo
       const currentSavedSession = actualSessionState.getSavedSession?.(worldId, sessionCharacterId);
       const isSavedSessionEnded = !!currentSavedSession && isSessionEnded(currentSavedSession.id);
+      const savedEnding = isSavedSessionEnded
+        ? getEndingForSession(currentSavedSession.id)
+        : null;
 
-      if (currentSavedSession && !disableAutoResume && !isSavedSessionEnded) {
+      if (currentSavedSession && !disableAutoResume && savedEnding) {
+        // A finished story reopens on its ending. New Story starts the next one.
+        setCurrentEnding(savedEnding);
+        actualSessionState.resumeSavedSession?.(currentSavedSession.id);
+        useSessionStore.getState().setSessionLifecycleStatus(currentSavedSession.id, 'ended');
+      } else if (currentSavedSession && !disableAutoResume && !isSavedSessionEnded) {
         logger.debug('[useGameSessionState] Found saved session:', currentSavedSession.id);
         // Resume the saved session
         if (actualSessionState.resumeSavedSession) {
