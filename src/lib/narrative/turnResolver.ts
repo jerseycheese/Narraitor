@@ -257,8 +257,10 @@ export function resolveTurn(
   command: TurnCommand,
   generator: NarrativeGenerator
 ): Promise<TurnResult> {
+  // Watch before queuing so a delete during the lock wait is seen.
+  const isStoryDeleted = watchForSessionDeletion(command.sessionId);
   return withTurnLock(command.sessionId, () =>
-    resolveTurnInner(command, generator)
+    resolveTurnInner(command, generator, isStoryDeleted)
   );
 }
 
@@ -270,8 +272,9 @@ export function resolveInitialTurn(
   command: InitialTurnCommand,
   generator: NarrativeGenerator
 ): Promise<TurnResult> {
+  const isStoryDeleted = watchForSessionDeletion(command.sessionId);
   return withTurnLock(command.sessionId, () =>
-    resolveInitialTurnInner(command, generator)
+    resolveInitialTurnInner(command, generator, isStoryDeleted)
   );
 }
 
@@ -283,8 +286,9 @@ export function resolveItemUseTurn(
   command: ItemUseTurnCommand,
   generator: NarrativeGenerator
 ): Promise<ItemUseTurnOutcome> {
+  const isStoryDeleted = watchForSessionDeletion(command.sessionId);
   return withTurnLock(command.sessionId, () =>
-    resolveItemUseTurnInner(command, generator)
+    resolveItemUseTurnInner(command, generator, isStoryDeleted)
   );
 }
 
@@ -292,11 +296,12 @@ export function resolveItemUseTurn(
 
 async function resolveTurnInner(
   command: TurnCommand,
-  generator: NarrativeGenerator
+  generator: NarrativeGenerator,
+  isStoryDeleted: () => boolean
 ): Promise<TurnResult> {
   const { sessionId, worldId, characterId } = command;
   const ids = { worldId, characterId };
-  const isStoryDeleted = watchForSessionDeletion(sessionId);
+  if (isStoryDeleted()) throw new Error(STORY_DELETED_MESSAGE);
   if (isFeatureEnabled('SCENE_STATE')) await waitForSceneStoreHydration();
 
   assertChapterRecapReady(sessionId);
@@ -483,11 +488,12 @@ async function resolveTurnInner(
 
 async function resolveInitialTurnInner(
   command: InitialTurnCommand,
-  generator: NarrativeGenerator
+  generator: NarrativeGenerator,
+  isStoryDeleted: () => boolean
 ): Promise<TurnResult> {
   const { sessionId, worldId, characterId } = command;
   const ids = { worldId, characterId };
-  const isStoryDeleted = watchForSessionDeletion(sessionId);
+  if (isStoryDeleted()) throw new Error(STORY_DELETED_MESSAGE);
   if (isFeatureEnabled('SCENE_STATE')) await waitForSceneStoreHydration();
 
   // Recheck inside the lock: if another instance already committed an
@@ -561,10 +567,11 @@ async function resolveInitialTurnInner(
 
 async function resolveItemUseTurnInner(
   command: ItemUseTurnCommand,
-  generator: NarrativeGenerator
+  generator: NarrativeGenerator,
+  isStoryDeleted: () => boolean
 ): Promise<ItemUseTurnOutcome> {
   const { sessionId, worldId, characterId, itemId } = command;
-  const isStoryDeleted = watchForSessionDeletion(sessionId);
+  if (isStoryDeleted()) throw new Error(STORY_DELETED_MESSAGE);
   assertChapterRecapReady(sessionId);
   if (isFeatureEnabled('SCENE_STATE')) await waitForSceneStoreHydration();
   const generationError = useNarrativeStore.getState().generationError;
@@ -1188,6 +1195,8 @@ async function reconcileCoreSideEffects({
     );
   }
 
+  if (isStoryDeleted()) return { notes, errors, acquiredItems: [] };
+
   // 3. Inventory mutations
   let acquiredItems: Array<{ id: EntityID; name: string }> = [];
   try {
@@ -1216,6 +1225,8 @@ async function reconcileCoreSideEffects({
       error
     );
   }
+
+  if (isStoryDeleted()) return { notes, errors, acquiredItems };
 
   try {
     const itemsLost = await filterExplicitItemLoss(

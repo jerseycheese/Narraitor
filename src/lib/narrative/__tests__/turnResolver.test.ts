@@ -334,6 +334,43 @@ describe('turn resolver and a story deleted mid-turn', () => {
     expect(processAcquiredItems).not.toHaveBeenCalled();
     expect(extractStructuredLore).not.toHaveBeenCalled();
   });
+
+  it('skips item steps when the story is deleted during the thread update', async () => {
+    (applyWorldStateThreadUpdates as jest.Mock).mockImplementationOnce(async () => {
+      await cleanupSessionData('session-1');
+    });
+    const generator = makeMockGenerator();
+    (generator.generateSegment as jest.Mock).mockResolvedValue(
+      makeGenerationResult({
+        metadata: {
+          ...makeGenerationResult().metadata,
+          itemsAcquired: [{ name: 'Iron sword' }],
+        },
+      })
+    );
+
+    await expect(resolveTurn(makeCommand(), generator)).rejects.toThrow('deleted');
+
+    expect(processAcquiredItems).not.toHaveBeenCalled();
+  });
+
+  it('drops a turn queued behind the lock when the story is deleted while it waits', async () => {
+    const first = deferred<NarrativeGenerationResult>();
+    const firstGenerator = makeMockGenerator();
+    (firstGenerator.generateSegment as jest.Mock).mockReturnValue(first.promise);
+    const secondGenerator = makeMockGenerator();
+
+    const firstTurn = resolveTurn(makeCommand(), firstGenerator);
+    const secondTurn = resolveTurn(makeCommand(), secondGenerator);
+    const firstOutcome = firstTurn.catch((error: Error) => error);
+    await cleanupSessionData('session-1');
+    first.resolve(makeGenerationResult());
+
+    await expect(secondTurn).rejects.toThrow('deleted');
+    await firstOutcome;
+    expect(secondGenerator.generateSegment).not.toHaveBeenCalled();
+    expect(useNarrativeStore.getState().segments).toEqual({});
+  });
 });
 
 describe('TurnResolver', () => {
