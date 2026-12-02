@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import GameSession from '../GameSession';
 import { trackTurn } from '@/lib/narrative/inFlightTurns';
 import {
@@ -270,6 +270,21 @@ describe('GameSession', () => {
 
       expect(await screen.findByTestId('active-game-session')).toBeInTheDocument();
       expect(clearGenerationError).toHaveBeenCalled();
+    });
+
+    it('can be closed while waiting, and still holds on the next visit', () => {
+      sessionStore = createMockSessionStore({ status: 'active', id: 'session-closed-mid-turn' });
+      trackTurn('session-closed-mid-turn', new Promise(() => {}));
+      const onBack = jest.fn();
+
+      const firstVisit = renderGameSession({ worldId: 'world-1', onBack });
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(onBack).toHaveBeenCalledTimes(1);
+      firstVisit.unmount();
+
+      renderGameSession();
+      expect(screen.getByTestId('game-session-skeleton')).toBeInTheDocument();
+      expect(screen.queryByTestId('active-game-session')).not.toBeInTheDocument();
     });
   });
 

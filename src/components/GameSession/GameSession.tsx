@@ -33,10 +33,11 @@ interface GameSessionProps {
  * running. Mounted mid-turn, the screen offers the answered choice again and a
  * second pick saves a second passage for it.
  */
-const AfterInFlightTurn: React.FC<{ sessionId: string; children: React.ReactNode }> = ({
-  sessionId,
-  children,
-}) => {
+const AfterInFlightTurn: React.FC<{
+  sessionId: string;
+  onBack?: () => void;
+  children: React.ReactNode;
+}> = ({ sessionId, onBack, children }) => {
   const [earlierTurn, setEarlierTurn] = useState(() => getInFlightTurn(sessionId));
 
   useEffect(() => {
@@ -54,7 +55,7 @@ const AfterInFlightTurn: React.FC<{ sessionId: string; children: React.ReactNode
     };
   }, [earlierTurn]);
 
-  return earlierTurn ? <GameSessionSkeleton /> : <>{children}</>;
+  return earlierTurn ? <GameSessionSkeleton onBack={onBack} /> : <>{children}</>;
 };
 
 /**
@@ -432,7 +433,7 @@ const GameSession: React.FC<GameSessionProps> = ({
     return (
       // A replaced session must not inherit the last one's selected choice,
       // which would answer the new opening scene on the player's behalf.
-      <AfterInFlightTurn key={stableSessionId} sessionId={stableSessionId}>
+      <AfterInFlightTurn key={stableSessionId} sessionId={stableSessionId} onBack={onBack}>
         <ActiveGameSession
           worldId={worldId}
           sessionId={stableSessionId}
