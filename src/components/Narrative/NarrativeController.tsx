@@ -36,6 +36,7 @@ import { useCharacterStore } from '@/state/characterStore';
 import { useWorldStore } from '@/state/worldStore';
 import { useNPCStore } from '@/state/npcStore';
 import { resolveTurn, resolveInitialTurn } from '@/lib/narrative/turnResolver';
+import { watchForSessionDeletion } from '@/lib/utils/sessionCleanup';
 import { assembleSessionSnapshot } from '@/lib/narrative/sessionSnapshotAssembler';
 import type {
   TurnCommand,
@@ -570,6 +571,7 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
       return;
     }
     initialGenerationLocksRef.current.add(lockKey);
+    const isStoryDeleted = watchForSessionDeletion(sessionId);
 
     let generationTimeoutId: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -658,6 +660,8 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
         onChoicesGenerated?.({ id: '', prompt: '', options: [] });
       }
     } catch {
+      // A deleted story gets no fallback scene and no error.
+      if (isStoryDeleted()) return;
       // Error generating initial narrative (timeout, abort, network, etc.).
       try {
         const alreadyCommitted = getSessionSegments(sessionId);
@@ -733,6 +737,7 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
     setError(null);
     clearGenerationError();
     resetStreamingPreview();
+    const isStoryDeleted = watchForSessionDeletion(sessionId);
 
     let segmentTimeoutId: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -880,6 +885,7 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
         onChoicesGenerated?.({ id: '', prompt: '', options: [] });
       }
     } catch (err) {
+      if (isStoryDeleted()) return;
       // Error generating narrative. Classify the failure (transient network/
       // 429/5xx/timeout vs terminal bad-key) into shared store state so the
       // play surface can surface inline error + Retry copy. Keep the local

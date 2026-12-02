@@ -4,6 +4,7 @@ import {
   resolveItemUseTurn,
 } from '../turnResolver';
 import { isResolverManaged } from '../resolverGuard';
+import { cleanupSessionData } from '@/lib/utils/sessionCleanup';
 import { assembleSessionSnapshot } from '../sessionSnapshotAssembler';
 import { useNarrativeStore } from '@/state/narrativeStore';
 import { useSessionStore } from '@/state/sessionStore';
@@ -302,6 +303,38 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
+
+describe('turn resolver and a story deleted mid-turn', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    seedStores();
+  });
+
+  it('saves nothing when the story is deleted while the passage is generating', async () => {
+    const generator = makeMockGenerator();
+    (generator.generateSegment as jest.Mock).mockImplementation(async () => {
+      await cleanupSessionData('session-1');
+      return makeGenerationResult();
+    });
+
+    await expect(resolveTurn(makeCommand(), generator)).rejects.toThrow('deleted');
+
+    expect(useNarrativeStore.getState().segments).toEqual({});
+  });
+
+  it('removes the passage when the story is deleted while it settles', async () => {
+    applyWorldClockUpdates.mockImplementationOnce(async () => {
+      await cleanupSessionData('session-1');
+      return null;
+    });
+
+    await expect(resolveTurn(makeCommand(), makeMockGenerator())).rejects.toThrow('deleted');
+
+    expect(useNarrativeStore.getState().segments).toEqual({});
+    expect(processAcquiredItems).not.toHaveBeenCalled();
+    expect(extractStructuredLore).not.toHaveBeenCalled();
+  });
+});
 
 describe('TurnResolver', () => {
   beforeEach(() => {
