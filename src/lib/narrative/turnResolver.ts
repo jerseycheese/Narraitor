@@ -60,6 +60,7 @@ import {
   generateItemUsageNarrative,
 } from '@/lib/inventory/itemUsageNarrative';
 import { isLethalNarrativeDraft } from './fatalDraftValidation';
+import { cleanupSessionData, watchForSessionDeletion } from '@/lib/utils/sessionCleanup';
 
 /**
  * Per-session lock so concurrent resolveTurn calls execute sequentially.
@@ -192,6 +193,8 @@ function flushProtectedChunks(
   }
 }
 
+const STORY_DELETED_MESSAGE = 'This story was deleted while its turn was running.';
+
 const FORBIDDEN_LETHAL_OUTCOME_MESSAGE =
   'Forbidden lethal narrative outcome generated on a protected turn.';
 
@@ -254,8 +257,10 @@ export function resolveTurn(
   command: TurnCommand,
   generator: NarrativeGenerator
 ): Promise<TurnResult> {
+  // Watch before queuing so a delete during the lock wait is seen.
+  const isStoryDeleted = watchForSessionDeletion(command.sessionId);
   return withTurnLock(command.sessionId, () =>
-    resolveTurnInner(command, generator)
+    resolveTurnInner(command, generator, isStoryDeleted)
   );
 }
 
@@ -267,8 +272,9 @@ export function resolveInitialTurn(
   command: InitialTurnCommand,
   generator: NarrativeGenerator
 ): Promise<TurnResult> {
+  const isStoryDeleted = watchForSessionDeletion(command.sessionId);
   return withTurnLock(command.sessionId, () =>
-    resolveInitialTurnInner(command, generator)
+    resolveInitialTurnInner(command, generator, isStoryDeleted)
   );
 }
 
@@ -280,8 +286,9 @@ export function resolveItemUseTurn(
   command: ItemUseTurnCommand,
   generator: NarrativeGenerator
 ): Promise<ItemUseTurnOutcome> {
+  const isStoryDeleted = watchForSessionDeletion(command.sessionId);
   return withTurnLock(command.sessionId, () =>
-    resolveItemUseTurnInner(command, generator)
+    resolveItemUseTurnInner(command, generator, isStoryDeleted)
   );
 }
 
@@ -289,10 +296,12 @@ export function resolveItemUseTurn(
 
 async function resolveTurnInner(
   command: TurnCommand,
-  generator: NarrativeGenerator
+  generator: NarrativeGenerator,
+  isStoryDeleted: () => boolean
 ): Promise<TurnResult> {
   const { sessionId, worldId, characterId } = command;
   const ids = { worldId, characterId };
+  if (isStoryDeleted()) throw new Error(STORY_DELETED_MESSAGE);
   if (isFeatureEnabled('SCENE_STATE')) await waitForSceneStoreHydration();
 
   assertChapterRecapReady(sessionId);
@@ -466,6 +475,7 @@ async function resolveTurnInner(
       },
     },
     segmentId: `seg-${worldId}-${command.choiceId}-${Date.now()}`,
+    isStoryDeleted,
     sessionId,
     worldId,
     characterId,
@@ -478,10 +488,12 @@ async function resolveTurnInner(
 
 async function resolveInitialTurnInner(
   command: InitialTurnCommand,
-  generator: NarrativeGenerator
+  generator: NarrativeGenerator,
+  isStoryDeleted: () => boolean
 ): Promise<TurnResult> {
   const { sessionId, worldId, characterId } = command;
   const ids = { worldId, characterId };
+  if (isStoryDeleted()) throw new Error(STORY_DELETED_MESSAGE);
   if (isFeatureEnabled('SCENE_STATE')) await waitForSceneStoreHydration();
 
   // Recheck inside the lock: if another instance already committed an
@@ -542,6 +554,7 @@ async function resolveInitialTurnInner(
   return commitAndSettleGeneratedTurn({
     result,
     segmentId: `seg-${worldId}-${Date.now()}`,
+    isStoryDeleted,
     sessionId,
     worldId,
     characterId,
@@ -554,9 +567,11 @@ async function resolveInitialTurnInner(
 
 async function resolveItemUseTurnInner(
   command: ItemUseTurnCommand,
-  generator: NarrativeGenerator
+  generator: NarrativeGenerator,
+  isStoryDeleted: () => boolean
 ): Promise<ItemUseTurnOutcome> {
   const { sessionId, worldId, characterId, itemId } = command;
+  if (isStoryDeleted()) throw new Error(STORY_DELETED_MESSAGE);
   assertChapterRecapReady(sessionId);
   if (isFeatureEnabled('SCENE_STATE')) await waitForSceneStoreHydration();
   const generationError = useNarrativeStore.getState().generationError;
@@ -630,7 +645,7 @@ async function resolveItemUseTurnInner(
       }
     : undefined;
   const rollbackItemUsage = () => {
-    if (!usage.wasConsumed || !item) return;
+    if (!usage.wasConsumed || !item || isStoryDeleted()) return;
     const inv = useInventoryStore.getState();
     if (inv.items[itemId]) {
       inv.update(itemId, { quantity: item.quantity });
@@ -695,6 +710,7 @@ async function resolveItemUseTurnInner(
     turn = await commitAndSettleGeneratedTurn({
       result,
       segmentId: `seg-${worldId}-item-${itemId}-${Date.now()}`,
+      isStoryDeleted,
       sessionId,
       worldId,
       characterId,
@@ -822,6 +838,7 @@ interface CommitAndSettleParams {
     metadata: NarrativeSegment['metadata'];
   };
   segmentId: EntityID;
+  isStoryDeleted: () => boolean;
   sessionId: EntityID;
   worldId: EntityID;
   characterId: EntityID;
@@ -835,6 +852,7 @@ interface CommitAndSettleParams {
 async function commitAndSettleGeneratedTurn({
   result,
   segmentId,
+  isStoryDeleted,
   sessionId,
   worldId,
   characterId,
@@ -844,6 +862,8 @@ async function commitAndSettleGeneratedTurn({
   reconciliationPolicy,
   fatalRiskAllowed,
 }: CommitAndSettleParams): Promise<TurnResult> {
+  if (isStoryDeleted()) throw new Error(STORY_DELETED_MESSAGE);
+
   const resolvedFatalRiskAllowed =
     result.metadata?.fatalRiskAllowed ?? fatalRiskAllowed ?? false;
 
@@ -929,7 +949,17 @@ async function commitAndSettleGeneratedTurn({
     policy: reconciliationPolicy,
     fatalRiskAllowed: resolvedFatalRiskAllowed,
     playerCharacterName,
+    isStoryDeleted,
   });
+
+  if (isStoryDeleted()) {
+    // Deleted while the side effects ran, so remove what they saved.
+    await cleanupSessionData(sessionId);
+    if (!useCharacterStore.getState().characters[characterId]) {
+      useInventoryStore.getState().clearCharacterInventory(characterId);
+    }
+    throw new Error(STORY_DELETED_MESSAGE);
+  }
 
   syncNpcMetadata(worldId, result.metadata.characters);
 
@@ -946,14 +976,16 @@ async function commitAndSettleGeneratedTurn({
       result,
       { worldId, sessionId, characterIds: characterId ? [characterId] : [] },
       playerCharacterName,
-      acquiredItems
+      acquiredItems,
+      isStoryDeleted
     );
   } else {
     void extractAndStoreLore(
       result,
       { worldId, sessionId, characterIds: characterId ? [characterId] : [] },
       playerCharacterName,
-      acquiredItems
+      acquiredItems,
+      isStoryDeleted
     );
   }
 
@@ -1032,6 +1064,7 @@ interface ReconcileParams {
   policy?: ReconciliationPolicy;
   fatalRiskAllowed?: boolean;
   playerCharacterName?: string;
+  isStoryDeleted: () => boolean;
 }
 
 interface ReconcileResult {
@@ -1050,6 +1083,7 @@ async function reconcileCoreSideEffects({
   policy,
   fatalRiskAllowed,
   playerCharacterName,
+  isStoryDeleted,
 }: ReconcileParams): Promise<ReconcileResult> {
   const errors: ReconciliationError[] = [];
   const recordError = (
@@ -1126,6 +1160,9 @@ async function reconcileCoreSideEffects({
     );
   }
 
+  // Later steps write to records a delete has already cleared.
+  if (isStoryDeleted()) return { notes, errors, acquiredItems: [] };
+
   // 2. World state threads: player threads, relationships, major events
   try {
     await applyWorldStateThreadUpdates({
@@ -1158,6 +1195,8 @@ async function reconcileCoreSideEffects({
     );
   }
 
+  if (isStoryDeleted()) return { notes, errors, acquiredItems: [] };
+
   // 3. Inventory mutations
   let acquiredItems: Array<{ id: EntityID; name: string }> = [];
   try {
@@ -1186,6 +1225,8 @@ async function reconcileCoreSideEffects({
       error
     );
   }
+
+  if (isStoryDeleted()) return { notes, errors, acquiredItems };
 
   try {
     const itemsLost = await filterExplicitItemLoss(
@@ -1248,7 +1289,8 @@ async function extractAndStoreLore(
   result: { content: string; metadata: { continuity?: { remainingIssues?: Array<{ type: string; entity: string }> } } },
   request: { worldId: EntityID; sessionId: EntityID; characterIds: string[] },
   playerCharacterName?: string,
-  acquiredItems?: Array<{ id: EntityID; name: string }>
+  acquiredItems?: Array<{ id: EntityID; name: string }>,
+  isStoryDeleted?: () => boolean
 ): Promise<void> {
   if (!result.content) return;
 
@@ -1272,6 +1314,7 @@ async function extractAndStoreLore(
 
     const { useLoreStore } = await import('@/state/loreStore');
     const { addStructuredLore } = useLoreStore.getState();
+    if (isStoryDeleted?.()) return;
     addStructuredLore(structuredLore, request.worldId, request.sessionId);
   } catch (error) {
     logger.warn('[TurnResolver] Lore extraction failed:', error);
