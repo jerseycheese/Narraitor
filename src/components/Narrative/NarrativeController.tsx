@@ -36,6 +36,7 @@ import { useCharacterStore } from '@/state/characterStore';
 import { useWorldStore } from '@/state/worldStore';
 import { useNPCStore } from '@/state/npcStore';
 import { resolveTurn, resolveInitialTurn } from '@/lib/narrative/turnResolver';
+import { trackTurn } from '@/lib/narrative/inFlightTurns';
 import { assembleSessionSnapshot } from '@/lib/narrative/sessionSnapshotAssembler';
 import type {
   TurnCommand,
@@ -832,7 +833,10 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
         onChunk: handleStreamChunk,
       };
 
-      const turnResult = await resolveTurn(command, narrativeGenerator);
+      const turnResult = await trackTurn(
+        sessionId,
+        resolveTurn(command, narrativeGenerator)
+      );
 
       // Skip if component unmounted during async operation
       if (!mountedRef.current) {

@@ -3,13 +3,17 @@
 import React from 'react';
 import { LoadingSkeleton } from '@/components/ui/LoadingState/LoadingState';
 import { clsx } from 'clsx';
+import { HudCloseButton } from './HudCloseButton';
 
 interface GameSessionSkeletonProps {
   className?: string;
+  /** Adds the HUD Close control, for a wait the player may want to leave. */
+  onBack?: () => void;
 }
 
 export const GameSessionSkeleton: React.FC<GameSessionSkeletonProps> = ({
   className = '',
+  onBack,
 }) => {
   return (
     <div
@@ -19,7 +23,13 @@ export const GameSessionSkeleton: React.FC<GameSessionSkeletonProps> = ({
       {/* Floating HUD Skeleton */}
       <div className="manuscript-skeleton-header">
         <div className="manuscript-skeleton-avatar manuscript-skeleton-pulse" />
-        <div className="manuscript-skeleton-avatar manuscript-skeleton-pulse" />
+        {onBack ? (
+          <div className="manuscript-ds3-controls manuscript-skeleton-controls">
+            <HudCloseButton onBack={onBack} />
+          </div>
+        ) : (
+          <div className="manuscript-skeleton-avatar manuscript-skeleton-pulse" />
+        )}
       </div>
 
       {/* Main Narrative Stage Skeleton */}
