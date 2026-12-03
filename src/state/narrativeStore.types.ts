@@ -74,7 +74,7 @@ export interface NarrativeStore {
   continueChapter: (segmentId: EntityID) => void;
   clearEnding: () => void;
   setCurrentEnding: (ending: StoryEnding | null) => void;
-  updateCurrentEnding: (updater: (ending: StoryEnding | null) => StoryEnding | null) => void;
+  setEndingImageUrl: (endingId: EntityID, imageUrl: string) => void;
   saveEndingToHistory: () => void;
   hasActiveEnding: () => boolean;
   getEndingForSession: (sessionId: EntityID) => StoryEnding | null;

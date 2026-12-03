@@ -4,6 +4,28 @@ Releases get tagged manually from `develop` and fast-forwarded to `main`. Each e
 
 ---
 
+## v1.13.3 - 2026-11-29
+
+v1.13.3 moves Gemini providers saved on `gemini-2.5-flash` to `gemini-3.6-flash`, ahead of Google's 2026-12-01 reroute of the older model to a smaller one.
+
+**What's in this release**
+
+- A saved Gemini provider on `gemini-2.5-flash` switches to `gemini-3.6-flash` the next time the app loads. The saved key and any other model choice stay as they were ([#2361](https://github.com/jerseycheese/Narraitor/pull/2361)).
+- The switch happens once, so picking `gemini-2.5-flash` again afterwards sticks.
+- The FAQ advice for slow turns now names `gemini-3.6-flash`.
+
+**Known incomplete**
+
+- The live contract test wasn't run against `gemini-3.6-flash`, so no real call to it backs this release.
+- Choices left over from deletes made before v1.13.2 stay in the browser.
+- Chapters, scene state and the thread-ledger ending gate remain switched off.
+
+**What's next**
+
+- v1 takes bug fixes only. Chapters won't be switched on ([#2265](https://github.com/jerseycheese/Narraitor/issues/2265)).
+
+---
+
 ## v1.13.2 - 2026-11-29
 
 v1.13.2 moves the default Gemini text model to `gemini-3.6-flash` ahead of Google's 2026-12-01 reroute of `gemini-2.5-flash` to a smaller model. It also fixes a set of ways a story could be lost, overwritten, or left behind after a reload, a second tab, or a delete.

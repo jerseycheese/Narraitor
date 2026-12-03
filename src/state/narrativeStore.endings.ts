@@ -86,6 +86,12 @@ const buildLocalEnding = ({
   };
 };
 
+// currentEnding holds one story at a time, so the ending also goes into its
+// own story. No segments means the story was deleted while the ending was written.
+const keepEndingWithStory = (get: NarrativeStoreGet, sessionId: EntityID) => {
+  if (get().sessionSegments[sessionId]?.length) get().saveEndingToHistory();
+};
+
 export const createNarrativeEndingActions = (
   set: NarrativeStoreSet,
   get: NarrativeStoreGet
@@ -190,6 +196,7 @@ export const createNarrativeEndingActions = (
 
       // Mark the session as ended to prevent further generation
       get().markSessionEnded(params.sessionId);
+      keepEndingWithStory(get, params.sessionId);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       logger.error('Failed to load ending', { error: errorMessage, endingType, params });
@@ -218,6 +225,7 @@ export const createNarrativeEndingActions = (
 
       // Mark the session as ended so UI transitions to EndingScreen
       get().markSessionEnded(params.sessionId);
+      keepEndingWithStory(get, params.sessionId);
     }
   },
 
@@ -241,10 +249,26 @@ export const createNarrativeEndingActions = (
 
   setCurrentEnding: (ending: StoryEnding | null) => set({ currentEnding: ending, endingError: null }),
 
-  updateCurrentEnding: (updater: (ending: StoryEnding | null) => StoryEnding | null) => set((state) => ({
-    currentEnding: updater(state.currentEnding),
-    endingError: null
-  })),
+  // The player may have moved on while the picture was being made, so it also goes
+  // on the copy kept with the story. A deleted story matches nothing.
+  setEndingImageUrl: (endingId: EntityID, imageUrl: string) => set((state) => {
+    const segments = { ...state.segments };
+    Object.values(state.segments).forEach((segment) => {
+      const { endingData } = segment.metadata;
+      if (endingData?.id !== endingId) return;
+      segments[segment.id] = {
+        ...segment,
+        metadata: { ...segment.metadata, endingData: { ...endingData, imageUrl } },
+      };
+    });
+
+    const { currentEnding } = state;
+    return {
+      segments,
+      currentEnding:
+        currentEnding?.id === endingId ? { ...currentEnding, imageUrl } : currentEnding,
+    };
+  }),
 
   saveEndingToHistory: () => {
     const state = get();

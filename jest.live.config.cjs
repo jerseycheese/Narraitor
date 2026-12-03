@@ -1,6 +1,9 @@
 const config = {
   preset: 'ts-jest',
-  testEnvironment: 'node',
+  testEnvironment: '<rootDir>/tests/live/environment.cjs',
+  // Live tests need the real SDK: __mocks__ would swap in the fake one, and
+  // worktrees under .claude carry duplicate copies of those mocks.
+  modulePathIgnorePatterns: ['<rootDir>/__mocks__/', '<rootDir>/.claude/'],
   maxWorkers: 1,
   testTimeout: 150_000,
   collectCoverage: false,

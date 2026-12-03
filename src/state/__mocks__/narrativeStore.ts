@@ -46,7 +46,7 @@ const mockState = {
   generateEnding: createMockFn(),
   clearEnding: createMockFn(),
   setCurrentEnding: createMockFn(),
-  updateCurrentEnding: createMockFn(),
+  setEndingImageUrl: createMockFn(),
   saveEndingToHistory: createMockFn(),
   hasActiveEnding: createMockFn(false),
   getEndingForSession: createMockFn(null),
