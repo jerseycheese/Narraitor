@@ -60,13 +60,22 @@ export const CharacterCreationWizard: React.FC<CharacterCreationWizardProps> = (
   const pausedForRecoveryRef = useRef(false);
 
   // Auto-save integration
-  const { data, setData, clearAutoSave, hasRecoveryData, recoveryPreview, hasCurrentData, saveStatus } =
-    useDraftAutoSave<CharacterCreationDraft, CharacterDraftRecoveryPreview>({
-      storageKey: getCharacterDraftStorageKey(worldId),
-      analyzeRecovery: analyzeCharacterDraftRecovery,
-      hasCurrentData: hasCharacterDraftData,
-      isValidDraft: isValidCharacterDraft,
-    });
+  const {
+    data,
+    setData,
+    clearAutoSave,
+    dismissRecovery,
+    hasRecoveryData,
+    recoveryPreview,
+    hasCurrentData,
+    saveStatus,
+    isLoaded,
+  } = useDraftAutoSave<CharacterCreationDraft, CharacterDraftRecoveryPreview>({
+    storageKey: getCharacterDraftStorageKey(worldId),
+    analyzeRecovery: analyzeCharacterDraftRecovery,
+    hasCurrentData: hasCharacterDraftData,
+    isValidDraft: isValidCharacterDraft,
+  });
   const [showRecoveryDialog, setShowRecoveryDialog] = useState(false);
 
   // Steps the player has explicitly tried to advance past (Next or Create)
@@ -192,27 +201,41 @@ export const CharacterCreationWizard: React.FC<CharacterCreationWizardProps> = (
     characterData: wizard.state.data
   });
 
-  // Auto-save helper
-  const saveWizardState = () => {
-    const newData = {
+  // Save the draft on every change so a reload keeps what was typed. Hold off
+  // until a stored draft has been recovered or dismissed so it isn't
+  // overwritten, and skip an untouched form so it leaves no draft behind.
+  React.useEffect(() => {
+    if (!isLoaded || hasRecoveryData || showRecoveryDialog) {
+      return;
+    }
+
+    const draft: CharacterCreationDraft = {
       characterData: wizard.state.data,
       currentStep: wizard.state.currentStep,
       worldId: wizard.state.data.worldId,
       validation: wizard.state.validation,
     };
-    setData(newData);
-  };
+    if (!data && !hasCharacterDraftData(draft)) {
+      return;
+    }
+    setData(draft);
+    // `data` is read only to tell whether a draft exists yet; listing it would
+    // re-run this effect after every save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isLoaded,
+    hasRecoveryData,
+    showRecoveryDialog,
+    wizard.state.data,
+    wizard.state.currentStep,
+    wizard.state.validation,
+    setData,
+  ]);
 
   // Navigation handlers
   const handleNext = () => {
     attemptedSteps.mark(wizard.state.currentStep);
-    saveWizardState();
     goNext();
-  };
-
-  const handleBack = () => {
-    saveWizardState();
-    goBack();
   };
 
   const handleCancel = () => {
@@ -269,6 +292,7 @@ export const CharacterCreationWizard: React.FC<CharacterCreationWizardProps> = (
       const restoredValidation = data.validation || {};
 
       reset(restoredData, restoredStep, restoredValidation);
+      dismissRecovery();
     } else if (choice === 'dismiss') {
       clearAutoSave();
       reset(defaultCharacterData, initialStep, {});
@@ -417,7 +441,7 @@ export const CharacterCreationWizard: React.FC<CharacterCreationWizardProps> = (
 
             <WizardNavigation
               onCancel={handleCancel}
-              onBack={wizard.canGoBack ? handleBack : undefined}
+              onBack={wizard.canGoBack ? goBack : undefined}
               onNext={!wizard.isLastStep ? handleNext : undefined}
               onComplete={wizard.isLastStep ? handleCreate : undefined}
               currentStep={wizard.state.currentStep}
