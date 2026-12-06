@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { GuidedFirstTimeExperience } from './GuidedFirstTimeExperience';
 
 // Mock only what's necessary
@@ -13,7 +13,6 @@ const mockSessionStore = {
   tutorialProgress: { phases: { intro: { completed: false } } },
   updateTutorialProgress: jest.fn(),
   completeTutorialPhase: jest.fn(),
-  isFirstTimeUser: jest.fn(() => true),
 };
 
 const mockWorldStore = {
@@ -82,16 +81,13 @@ describe('GuidedFirstTimeExperience', () => {
   });
 
   describe('Integration', () => {
-    it('navigates to appropriate page after completion', async () => {
-      // Mock completed onboarding
-      mockSessionStore.isFirstTimeUser = jest.fn(() => false);
-      
+    it('skipping marks the intro skipped and sends the player to Worlds', () => {
       render(<GuidedFirstTimeExperience />);
-      
-      // When onboarding is completed, isFirstTimeUser returns false, 
-      // so component should not render (returns null)
-      expect(screen.queryByText(/welcome/i)).not.toBeInTheDocument();
-      expect(screen.queryByText(/get started/i)).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /skip for now/i }));
+
+      expect(mockSessionStore.updateTutorialProgress).toHaveBeenCalledWith('intro', { skipped: true });
+      expect(mockPush).toHaveBeenCalledWith('/worlds');
     });
   });
 });
