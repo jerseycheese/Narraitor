@@ -18,7 +18,7 @@ player's own provider key.
   design-system migration); no `cn()`, no `cva`, no `tailwind-merge`.
 - AI generation through `src/lib/ai/` (Google Gemini via `@google/genai`), keyed by the
   player's own provider key rather than a server-held key.
-- Secrets in `.env.local`. Never commit them.
+- Secrets in `.env.local`. Never commit them. You don't need one to run the app: the player's key is added in Settings. In a worktree, `npm run dev` copies `.env*.local` from the main checkout.
 
 ## Run it
 
@@ -29,7 +29,9 @@ npm run kill         # emergency: pkill -f 'next dev'
 ```
 
 Check whether a dev server is already running before starting one (`lsof -iTCP:3000`).
-rcv-simulator-va's main checkout also defaults to 3000 — don't run both at once.
+rcv-simulator-va (a sibling project on the maintainer's machine) also defaults to 3000 in its main checkout. If you don't have it, ignore this.
+`npm run dev` frees its port by killing whatever listens there, so check first.
+The first page load compiles and can take a while. If 6006 is taken, `npm run storybook -- -p 6007`.
 Verify: `curl -s localhost:3000 | head -1` returns HTML; Storybook responds on 6006.
 
 ## The quality gate
