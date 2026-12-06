@@ -60,6 +60,14 @@ describe('/api/generate-world', () => {
     );
   });
 
+  it('leaves the relationship empty for an original world with no reference', async () => {
+    await POST(worldRequest({ suggestedName: 'Ashfall' }));
+
+    const options = mockGenerateWorld.mock.calls[0][0];
+    expect(options.reference).toBeUndefined();
+    expect(options.relationship).toBeUndefined();
+  });
+
   it('refuses to return a world missing required fields', async () => {
     mockGenerateWorld.mockResolvedValue({ name: 'Ashfall' } as never);
 
