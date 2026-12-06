@@ -8,9 +8,6 @@ export { getTimestamp } from './timestamp';
 /** AI text formatting utilities */
 export { formatAIResponse } from './textFormatter';
 
-/** CSS class name utilities */
-export { cssClasses } from './classNames';
-
 /**
  * Formatting utilities for dates, strings, and numbers
  * @see README.md for detailed usage examples
