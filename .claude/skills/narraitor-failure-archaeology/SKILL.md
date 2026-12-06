@@ -33,7 +33,7 @@ The thing you're about to change/propose, and a search of closed issues/PRs for 
 - **Infrastructure without a caller is dead** — streamResilience shipped unwired (#903) and was deleted; wire it or don't build it.
 - **Superlative history claims demand direct verification** — a discovery agent invented a "personalizationEngine revert at #1195" during this library's own authoring; agent-mined history is `observed` at best until checked against `git log`/`gh` yourself.
 - **Baseline cascades are handled wholesale** — regenerate all affected visual baselines together, macOS only.
-- **Ambient `@google/genai` types shadow the SDK** — extend `src/types/@google/genai.d.ts`, don't fight tsc.
+- **Don't bring back an ambient `@google/genai` type shadow** — `src/types/@google/genai.d.ts` silently dropped every generation param and was deleted in #1518; use the SDK's own types.
 - **Split store files are deliberate** — `narrativeStore.*.ts` / `loreStore.*.ts` module splits are the pattern FOR god-files, not clutter to re-merge (inventoryStore split is pending, #1415).
 - **Dev harnesses are throwaway** — test effort goes into app suites, not `/dev/*` tooling.
 - **#1828 is closed unfixed; don't reopen it with a wording round** — 13 rounds each traded one named failure for another. Engagement and invention are the same reflex. A reopen needs a different mechanism, and presence-gating is not a shippable subset.

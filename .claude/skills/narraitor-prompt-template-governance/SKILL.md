@@ -77,7 +77,7 @@ Eval log per `.claude/skills/narraitor-prompt-template-governance/templates/eval
 - `scripts/validate-prompt-templates.js` is a standalone DEMO with its own toy manager — it does NOT validate the real registry. Do not cite it as a gate (candidate for deletion/replacement).
 - Every `NarrativeTemplateContext` field is optional — templates must render sensibly with fields absent; never assume presence because YOUR test world populates it.
 - Editing shared fragments (`baseNarrativeTemplate.ts`, `majorEventGuidelines.ts`) multiplies the eval surface — the matrix must cover every template type that composes them.
-- Docs describing prompt behavior (`public_docs/features/ai-systems.md`) carry stale-risk (it still names gemini-2.0-flash); the registry is truth.
+- Docs describing prompt behavior (`public_docs/features/ai-systems.md`) can drift from the code; the registry is truth.
 
 ## 9. Related skills
 `narraitor-ai-quality-discipline` (the eval protocol) · `narraitor-architecture-contract` (I5: prompts live in the registry) · `narraitor-change-control` (status language for prompt changes) · `narraitor-feature-experiment-lifecycle` (prompt experiments are experiments).

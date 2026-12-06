@@ -16,7 +16,7 @@ git log --oneline -20                                  # arcs newer than skill p
 grep -rn "Last generated" .claude/skills/narraitor-*/SKILL.md | sort -t: -k3
 grep -n "gemini-" src/lib/ai/config.ts                 # model strings vs domain-reference/diagnostics
 grep '"react-joyride"' package.json                    # archaeology E4 pin
-ls src/lib/state/storePubSub.ts src/state/storeEventWiring.ts src/types/@google/genai.d.ts
+ls src/lib/state/storePubSub.ts src/state/storeEventWiring.ts
 npm run skills:trigger-eval -- --dry-run             # fixtures parse; prints the query counts
 npm test > /tmp/nt.log 2>&1; echo "exit=$?"; tail -3 /tmp/nt.log   # suite-count claims (capture exit BEFORE tail)
 ```

@@ -26,7 +26,7 @@ The doc, the code evidence for every claim you'll write, and (for corrections) t
 
 **Evidence labels for doc claims:** `known` (verified on a stated date), `observed`, `candidate`, `unverified`, `stale-risk`, `owner-confirmation-needed`. Date volatile claims: "as of 2026-07-04 (develop @ 4bec88e6)".
 
-**Marking stale content:** when you find a stale claim you can't immediately fix, mark it in place — `> STALE-RISK (2026-07-04): X below contradicts <file/evidence>; verify before use.` — and flag it (issue or PR note). Known standing stale spots: DESIGN.md's `/dev/design-system*` canon refs; `public_docs/features/ai-systems.md` model name; ADR-007 (correctly historical).
+**Marking stale content:** when you find a stale claim you can't immediately fix, mark it in place — `> STALE-RISK (2026-07-04): X below contradicts <file/evidence>; verify before use.` — and flag it (issue or PR note). Known standing stale spot: ADR-007 (correctly historical).
 
 **Append-only corrections** (template: [templates/correction-append.md](templates/correction-append.md)): never rewrite a wrong claim to look like it was always right. Append the correction with date, why it was wrong, actual state, evidence. History of being wrong is data.
 

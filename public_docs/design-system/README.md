@@ -33,7 +33,7 @@ Two others existed until [ADR-013](../architecture/ADR-013-collapse-to-single-de
 ## Where things live
 
 - **Theme tokens**: [src/lib/theme/themes/ds3.css](../../src/lib/theme/themes/ds3.css) — the only theme file now; `ds1.css` and `ds2.css` are deleted
-- **Theme registry & types**: [src/lib/theme/index.ts](../../src/lib/theme/index.ts)
+- **Theme exports** (`ThemeProvider`, `useTheme`, color-scheme constants): [src/lib/theme/index.ts](../../src/lib/theme/index.ts)
 - **Theme provider** (sets `data-theme`, manages dark mode, persists color-scheme choice): [src/lib/theme/ThemeProvider.tsx](../../src/lib/theme/ThemeProvider.tsx)
 - **Global element resets / utility CSS**: [src/app/globals.css](../../src/app/globals.css)
 - **Game-session-specific styles**: [src/styles/manuscript-session.css](../../src/styles/manuscript-session.css)

@@ -13,7 +13,8 @@ We're using a Container/Presenter pattern where the main GameSession component o
   - Manages `localSelectedChoiceId` state to track player choice selection and trigger narrative progression
 - **GameSessionError** (`GameSessionError.tsx`): Error state component
 - **GameSessionLoading** (`GameSessionLoading.tsx`): Loading state component
-- **PlayerChoices** (`PlayerChoices.tsx`): Renders and handles player choices
+- **ActiveGameSessionChoicesColumn** (`ActiveGameSessionChoicesColumn.tsx`): Renders the turn's choices through the shared `ChoiceSelector`
+- **ManuscriptDecisionBlock** (`ManuscriptDecisionBlock.tsx`): Sets the choices as the closing paragraph of the current beat
 - **JournalPage** (`src/components/Journal/JournalPage.tsx`): Dedicated journal page for reading session entries
 
 ### Custom Hook
@@ -29,12 +30,8 @@ The main container that:
 - Routes to appropriate state components (loading, error, active)
 - Keeps the component under 250 lines
 
-### PlayerChoices
-Handles player interaction by:
-- Rendering choice buttons with radio button semantics
-- Managing choice selection
-- Supporting disabled states
-- Maintaining proper accessibility attributes
+### Choices
+`ActiveGameSessionChoicesColumn` passes the current decision to the shared `ChoiceSelector` (`src/components/shared/ChoiceSelector/`), which handles selection, disabled states and number-key shortcuts. `ActiveGameSession` wraps it in `ManuscriptDecisionBlock` so the choices sit in the story's scroll flow instead of a docked panel.
 
 ### State Components
 - **GameSessionLoading**: Shows loading spinner with customizable message
@@ -61,9 +58,8 @@ This hook encapsulates:
 ## Testing
 
 Each component is tested:
-- Unit tests in `.test.tsx` files
-- Storybook stories in `.stories.tsx` files
-- Integration tests in `__tests__/integration.test.tsx`
+- Unit tests in `__tests__/*.test.tsx` and `hooks/*.test.ts`
+- Storybook stories under `src/stories/03-organisms/game-session/`
 
 ## Test Harness
 
