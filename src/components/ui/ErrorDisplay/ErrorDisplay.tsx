@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { cssClasses } from '@/lib/utils';
+import clsx from 'clsx';
 import type { ErrorSeverity } from '@/lib/utils/errorUtils';
 
 type ErrorVariant = 'inline' | 'section' | 'page' | 'toast';
@@ -115,7 +115,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
   if (variant === 'inline') {
     return (
       <p
-        className={cssClasses('error-display', 'error-display-inline', severityClass, className)}
+        className={clsx('error-display', 'error-display-inline', severityClass, className)}
         role="alert"
         aria-live="polite"
         {...(fieldName && { id: `${fieldName}-error` })}
@@ -162,7 +162,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
   if (variant === 'page') {
     return (
       <div
-        className={cssClasses('error-display', 'error-display-page', severityClass, className)}
+        className={clsx('error-display', 'error-display-page', severityClass, className)}
         role="alert"
         aria-live="polite"
       >
@@ -189,7 +189,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
   if (variant === 'toast') {
     return (
       <div
-        className={cssClasses('error-display', 'error-display-toast', severityClass, className)}
+        className={clsx('error-display', 'error-display-toast', severityClass, className)}
         role="alert"
         aria-live="assertive"
       >
@@ -217,7 +217,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
   // Default: section variant
   return (
     <div
-      className={cssClasses('error-display', 'error-display-section', severityClass, className)}
+      className={clsx('error-display', 'error-display-section', severityClass, className)}
       role="alert"
       aria-live="polite"
     >

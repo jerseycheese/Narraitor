@@ -28,8 +28,6 @@ IndexedDBAdapter.mockFunctions = {
   create: mockCreate
 };
 
-console.log('[Mock] IndexedDBAdapter mock loaded');
-
 module.exports = {
   IndexedDBAdapter
 };
