@@ -48,7 +48,7 @@ npm install
 npm run dev
 ```
 
-`npm install` takes a couple of minutes. The app comes up on `localhost:3000`. The first page load compiles the app and can take a minute or more, so give `curl` or the browser time before you assume it hung. Save your provider key once under Settings, then Providers. Player requests require that key; a server environment key no longer substitutes for missing setup.
+`npm install` takes a few minutes. The app comes up on `localhost:3000`. The first page load compiles the app and can take a while, so give `curl` or the browser time before you assume it hung. Save your provider key once under Settings, then Providers. Player requests require that key; a server environment key no longer substitutes for missing setup.
 
 Running from a git worktree? `npm run dev` picks a stable per-worktree port so several checkouts can run at once. The URL is printed on start. The script also copies any `.env*.local` files from the main checkout and kills whatever is already listening on its port, so check that port first if you share a machine with other servers.
 
@@ -65,8 +65,6 @@ npm run lint:css       # Stylelint
 ```
 
 Run the last four before committing. CI runs them separately, and the production build enforces types and lint anyway. [CLAUDE.md](CLAUDE.md) lists the other gates (knip, dependency checks, visual tests).
-
-The full `npm run test` takes about four minutes. On a busy machine a few wizard suites can hit their 5 second timeout in a full run. If that happens, re-run just those files (`npm run test -- <path>`); they pass alone.
 
 `npm run build` builds the app and Storybook together. `npm run build:app` is the faster app-only build.
 

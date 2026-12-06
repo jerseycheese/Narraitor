@@ -31,7 +31,7 @@ npm run kill         # emergency: pkill -f 'next dev'
 Check whether a dev server is already running before starting one (`lsof -iTCP:3000`).
 rcv-simulator-va (a sibling project on the maintainer's machine) also defaults to 3000 in its main checkout. If you don't have it, ignore this.
 `npm run dev` frees its port by killing whatever listens there, so check first.
-The first page load compiles for a minute or more. If 6006 is taken, `npm run storybook -- -p 6007`.
+The first page load compiles and can take a while. If 6006 is taken, `npm run storybook -- -p 6007`.
 Verify: `curl -s localhost:3000 | head -1` returns HTML; Storybook responds on 6006.
 
 ## The quality gate
@@ -64,7 +64,6 @@ Other gates, by what you touched:
 - `npm run test:e2e:critical` — Playwright critical path.
 - `npm run build` — production build (includes a Storybook build step).
 - If local Jest runs out of memory, `npm run test:ci` exists for that (4GB Node heap).
-- A full `npm test` takes about four minutes. Under load a few wizard suites can time out at 5 seconds; re-run those files alone and they pass.
 
 ## Layout
 
