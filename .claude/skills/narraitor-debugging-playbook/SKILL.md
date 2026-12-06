@@ -32,7 +32,6 @@ Run the **first check** before forming theories.
 | Works in Storybook, broken in app | Diff the data: story's `withStores` seed vs real hydrated store (inspect IndexedDB blob) | Mock props/canned MSW responses hiding a real-shape mismatch; story seeds fields the app never populates | Tweaking CSS/props until Storybook AND app both look right-ish — fix the data contract |
 | Theming drift (token resolves wrong) | Reproduce in Storybook toolbar across light + dark (one design system, ds3, since ADR-013); inspect computed style of the token (`getComputedStyle(el).getPropertyValue('--color-…')`) | Token defined in one theme file only; legacy `--primary` HSL tokens vs `--color-*` drift (#1474); selector specificity vs `.app-surface-*` heading rules | Hardcoding the "right" color (stylelint will block it — and it's wrong) |
 | Visual spec diff/flake | Is the diff 0-pixels-but-timeout, or a real pixel region? Re-run the exact spec twice | Timeout → AI call escaping `isPlaywrightEnv()` gate or wrong worktree server; real diff in shared chrome → stale baseline cascade (rebase all affected at once) | Bumping timeouts; regenerating one baseline while siblings stay stale; regenerating on Linux |
-| Mystery tsc errors after touching AI SDK usage | `cat src/types/@google/genai.d.ts` — the ambient file SHADOWS the real SDK types | New SDK field not declared in the ambient file | Casting to `any`; "upgrading" @google/genai to fix types |
 | Console.log "not appearing" | Logger defaults suppress debug/info in dev | Output routed through `logger.debug` | Concluding the code path never runs |
 
 ## 6. Evidence required
@@ -57,7 +56,6 @@ A short debug log: symptom → first check + result → hypothesis → fix → o
 Re-verify volatile claims with:
 - `grep -rn "prompt is required" src/utils/apiHelpers.ts` (route body contract)
 - `grep -n "dbName\|storeName" src/lib/storage/indexedDBAdapter.ts` (IndexedDB names)
-- `ls src/types/@google/genai.d.ts` (ambient shadow still present?)
 
 Last generated: 2026-07-04 (develop @ 4bec88e6)
 Known uncertainty:

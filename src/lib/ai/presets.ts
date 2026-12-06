@@ -14,7 +14,7 @@ import { KEYLESS_PROVIDER_KEY } from './providerKeyHeader';
  * OpenRouter leads with the recommended DeepSeek flash model. Players still
  * choose their provider and model explicitly in the wizard.
  *
- * TODO(#895): flip a preset to `available: true` only after
+ * Flip a preset to `available: true` only after
  * scripts/verify-openai-compatible-stream.mjs passes against it with a real
  * key. Nothing in CI can make that call, so `available` is a claim about a
  * live check somebody ran, not about the code compiling.

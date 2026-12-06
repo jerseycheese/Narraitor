@@ -99,10 +99,19 @@ Append new entries at the bottom; never rewrite existing ones (corrections per c
 ## E12. Ambient @google/genai types
 
 - **Symptom:** tsc errors on SDK fields that "definitely exist" per upstream docs.
-- **Root cause:** `src/types/@google/genai.d.ts` REPLACES the SDK's types (deliberate, to control the surface); new fields must be declared there.
+- **Root cause:** `src/types/@google/genai.d.ts` REPLACES the SDK's types (deliberate, to control the surface); new fields must be declared there. (see CORRECTION below, 2026-12-06)
 - **Evidence:** known — file exists and declares GoogleGenAI/GenerationConfig/etc.
 - **Doctrine:** Extend the ambient file; don't bump the SDK to chase types; don't cast to any.
 - **Encoded in:** debugging-playbook, domain-reference.
+
+---
+CORRECTION (2026-12-06, cleanup audit):
+- Earlier claim: "`src/types/@google/genai.d.ts` REPLACES the SDK's types; new fields must be declared there."
+- Why it was wrong: the entry was written 2026-07-04, and the file was deleted four days later.
+- Actual state: there is no ambient shadow. Code uses the SDK's own types from `@google/genai`.
+- Evidence: `git log --diff-filter=D -- 'src/types/@google/genai.d.ts'` gives df101238 (#1518, "stop the hand-written genai type shadow from dropping every generation param").
+- Follow-ups: the debugging-playbook row and the failure-archaeology bullet are updated in the same change.
+---
 
 ## E13. Model-name decay (gemini-2.0-flash → 2.5)
 
