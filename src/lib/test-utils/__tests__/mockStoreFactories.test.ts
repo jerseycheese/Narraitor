@@ -9,6 +9,10 @@ import {
   mockZustandStore,
   createMockCharacterStore,
   createMockSessionStore,
+  createMockJournalStore,
+  createMockNarrativeStore,
+  createMockInventoryStore,
+  createMockNPCStore,
 } from '../mockStoreFactories';
 import { useCharacterStore } from '@/state/characterStore';
 import { useSessionStore } from '@/state/sessionStore';
@@ -46,14 +50,16 @@ describe('mockZustandStore', () => {
 });
 
 describe('store factories', () => {
-  // Every factory spreads `overrides` last, so one case per factory would test
-  // the same object spread six times.
-  it('lets overrides win over the defaults', () => {
-    const customCreate = jest.fn().mockReturnValue('custom-id');
-    const mock = createMockCharacterStore({ create: customCreate, loading: true });
+  it('let overrides win over the defaults', () => {
+    const customCreate = jest.fn();
+    const addItem = jest.fn();
 
-    expect(mock.create).toBe(customCreate);
-    expect(mock.loading).toBe(true);
+    expect(createMockCharacterStore({ create: customCreate, loading: true })).toMatchObject({ create: customCreate, loading: true });
+    expect(createMockSessionStore({ id: 'session-1', status: 'active' })).toMatchObject({ id: 'session-1', status: 'active' });
+    expect(createMockJournalStore({ loading: true })).toMatchObject({ loading: true });
+    expect(createMockNarrativeStore({ loading: true })).toMatchObject({ loading: true });
+    expect(createMockInventoryStore({ addItem, loading: true })).toMatchObject({ addItem, loading: true });
+    expect(createMockNPCStore({ loading: true })).toMatchObject({ loading: true });
   });
 });
 
