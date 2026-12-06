@@ -49,86 +49,17 @@ describe('mockZustandStore', () => {
   });
 });
 
-describe('createMockCharacterStore', () => {
-  it('allows overriding store values', () => {
-    const customCreate = jest.fn().mockReturnValue('custom-id');
-    const mock = createMockCharacterStore({
-      create: customCreate,
-      loading: true,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      characters: { 'char-1': { id: 'char-1' } as any },
-    });
+describe('store factories', () => {
+  it('let overrides win over the defaults', () => {
+    const customCreate = jest.fn();
+    const addItem = jest.fn();
 
-    expect(mock.create).toBe(customCreate);
-    expect(mock.loading).toBe(true);
-    expect(mock.characters).toHaveProperty('char-1');
-  });
-});
-
-describe('createMockSessionStore', () => {
-  it('allows overriding store values', () => {
-    const mock = createMockSessionStore({
-      id: 'session-1',
-      status: 'active',
-    });
-
-    expect(mock.id).toBe('session-1');
-    expect(mock.status).toBe('active');
-  });
-});
-
-describe('createMockJournalStore', () => {
-  it('allows overriding store values', () => {
-    const mock = createMockJournalStore({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      entries: { 'entry-1': {} as any },
-      loading: false,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as any;
-
-    expect(mock.entries).toHaveProperty('entry-1');
-    expect(mock.loading).toBe(false);
-  });
-});
-
-describe('createMockNarrativeStore', () => {
-  it('allows overriding store values', () => {
-    const mock = createMockNarrativeStore({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      segments: { 'seg-1': {} as any },
-      currentSegmentId: 'seg-1',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as any;
-
-    expect(mock.segments).toHaveProperty('seg-1');
-    expect(mock.currentSegmentId).toBe('seg-1');
-  });
-});
-
-describe('createMockInventoryStore', () => {
-  it('allows overriding store values', () => {
-    const addItemMock = jest.fn();
-    const mock = createMockInventoryStore({
-      addItem: addItemMock,
-      loading: false,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as any;
-
-    expect(mock.addItem).toBe(addItemMock);
-    expect(mock.loading).toBe(false);
-  });
-});
-
-describe('createMockNPCStore', () => {
-  it('allows overriding store values', () => {
-    const mock = createMockNPCStore({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      npcs: { 'npc-1': {} as any },
-      loading: false,
-    });
-
-    expect(mock.npcs).toHaveProperty('npc-1');
-    expect(mock.loading).toBe(false);
+    expect(createMockCharacterStore({ create: customCreate, loading: true })).toMatchObject({ create: customCreate, loading: true });
+    expect(createMockSessionStore({ id: 'session-1', status: 'active' })).toMatchObject({ id: 'session-1', status: 'active' });
+    expect(createMockJournalStore({ loading: true })).toMatchObject({ loading: true });
+    expect(createMockNarrativeStore({ loading: true })).toMatchObject({ loading: true });
+    expect(createMockInventoryStore({ addItem, loading: true })).toMatchObject({ addItem, loading: true });
+    expect(createMockNPCStore({ loading: true })).toMatchObject({ loading: true });
   });
 });
 

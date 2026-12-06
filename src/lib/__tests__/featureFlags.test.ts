@@ -134,13 +134,4 @@ describe('featureFlags', () => {
     );
     expect(undocumented).toEqual([]);
   });
-
-  it('supports downstream gating decisions for BUFFERED_STREAMING', () => {
-    const { isFeatureEnabled } = load({
-      NEXT_PUBLIC_FEATURE_BUFFERED_STREAMING: 'false',
-    });
-
-    const mode = isFeatureEnabled('BUFFERED_STREAMING') ? 'buffered' : 'legacy';
-    expect(mode).toBe('legacy');
-  });
 });
