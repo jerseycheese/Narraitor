@@ -34,7 +34,11 @@ export const POST = withAIRoute(async (request: NextRequest) => {
     const generatedWorld = await generateWorld({
       method: 'ai',
       reference: body.worldReference,
-      relationship: body.worldRelationship || 'inspired_by',
+      // An original world sends no reference; defaulting a relationship here would
+      // send the generator down its reference branch with nothing to reference.
+      relationship: body.worldReference?.trim()
+        ? body.worldRelationship || 'inspired_by'
+        : undefined,
       existingNames: body.existingNames,
       suggestedName: body.suggestedName
     }, resolveProviderCredential(request));
