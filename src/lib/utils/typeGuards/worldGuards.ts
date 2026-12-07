@@ -356,3 +356,54 @@ export function repairWorldSettings(
   }
   return repaired;
 }
+
+// A stored 0 or negative number is a real limit. Only finite numbers survive:
+// JSON writes Infinity as null, which import would then reject.
+const toNumber = (value: unknown, fallback: number): number => {
+  const parsed = typeof value === 'string' && value.trim() ? Number(value) : value;
+  return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const toText = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/**
+ * Coerces an attribute's text and range into a shape that passes
+ * `validateWorldAttribute`. Valid values are returned unchanged.
+ */
+export function repairWorldAttribute<T extends object>(attribute: T) {
+  const raw = attribute as Record<string, unknown>;
+  const low = toNumber(raw.minValue, 1);
+  const high = toNumber(raw.maxValue, 10);
+  const minValue = Math.min(low, high);
+  const maxValue = Math.max(low, high);
+  const baseValue = toNumber(raw.baseValue, Math.floor((minValue + maxValue) / 2));
+  return {
+    ...attribute,
+    name: toText(raw.name),
+    description: toText(raw.description),
+    minValue,
+    maxValue,
+    baseValue: Math.min(maxValue, Math.max(minValue, baseValue)),
+  };
+}
+
+/**
+ * Coerces a skill's text, difficulty and range into a shape that passes
+ * `validateWorldSkill`. Valid values are returned unchanged.
+ */
+export function repairWorldSkill<T extends object>(skill: T) {
+  const raw = skill as Record<string, unknown>;
+  const low = toNumber(raw.minValue, 1);
+  const high = toNumber(raw.maxValue, 10);
+  const difficulty = toText(raw.difficulty).trim().toLowerCase();
+  return {
+    ...skill,
+    name: toText(raw.name),
+    description: toText(raw.description),
+    difficulty:
+      difficulty === 'easy' || difficulty === 'hard' ? difficulty : ('medium' as const),
+    minValue: Math.min(low, high),
+    maxValue: Math.max(low, high),
+    baseValue: toNumber(raw.baseValue, 5),
+  };
+}

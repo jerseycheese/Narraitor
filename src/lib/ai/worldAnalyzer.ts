@@ -3,6 +3,7 @@ import { getAIConfig, resolveEffectiveGeminiKey } from '@/lib/ai/config';
 import { AttributeSuggestion, SkillSuggestion } from '@/components/WorldCreationWizard/WorldCreationWizard';
 import { truncate } from '../utils';
 import { logger } from '../utils/logger';
+import { repairWorldAttribute, repairWorldSkill } from '../utils/typeGuards';
 import { parseJsonFromLLM } from './parseJSON';
 import type { ProviderCredential } from './providers/types';
 
@@ -127,27 +128,31 @@ export async function analyzeWorldDescription(
     }
     
     // Transform the response to match our interface
-    const attributes: AttributeSuggestion[] = analysis.attributes.map((attr: AIAttribute) => ({
-      name: attr.name,
-      description: attr.description,
-      minValue: attr.minValue || 1,
-      maxValue: attr.maxValue || 10,
-      baseValue: Math.floor(((attr.minValue || 1) + (attr.maxValue || 10)) / 2), // Default value in the middle
-      category: attr.category,
-      accepted: true, // Pre-accept AI suggestions for user convenience
-    }));
-    
-    const skills: SkillSuggestion[] = analysis.skills.map((skill: AISkill) => ({
-      name: skill.name,
-      description: skill.description,
-      difficulty: skill.difficulty || 'medium',
-      category: skill.category,
-      linkedAttributeNames: skill.linkedAttributeNames,
-      accepted: true, // Pre-accept AI suggestions for user convenience
-      baseValue: 5, // Default value
-      minValue: 1, // Fixed min for MVP
-      maxValue: 10, // Fixed max for MVP
-    }));
+    const attributes: AttributeSuggestion[] = analysis.attributes.map((attr: AIAttribute) =>
+      repairWorldAttribute({
+        name: attr.name,
+        description: attr.description,
+        minValue: attr.minValue || 1,
+        maxValue: attr.maxValue || 10,
+        baseValue: undefined, // Repair picks the middle of the range
+        category: attr.category,
+        accepted: true, // Pre-accept AI suggestions for user convenience
+      })
+    );
+
+    const skills: SkillSuggestion[] = analysis.skills.map((skill: AISkill) =>
+      repairWorldSkill({
+        name: skill.name,
+        description: skill.description,
+        difficulty: skill.difficulty,
+        category: skill.category,
+        linkedAttributeNames: skill.linkedAttributeNames,
+        accepted: true, // Pre-accept AI suggestions for user convenience
+        baseValue: 5, // Default value
+        minValue: 1, // Fixed min for MVP
+        maxValue: 10, // Fixed max for MVP
+      })
+    );
     
     return { attributes, skills };
   } catch (error) {

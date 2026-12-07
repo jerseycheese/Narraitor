@@ -1,5 +1,7 @@
 export {
+  repairWorldAttribute,
   repairWorldSettings,
+  repairWorldSkill,
   validateWorld,
   validateWorldAttribute,
   validateWorldSettings,
