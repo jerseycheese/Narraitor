@@ -2,6 +2,7 @@
 
 import type { NextRequest } from 'next/server';
 import {
+  decodePromptHeader,
   PROVIDER_API_KEY_HEADER,
   PROVIDER_CUSTOM_SAFETY_PROMPT_HEADER,
   PROVIDER_CUSTOM_SYSTEM_PROMPT_HEADER,
@@ -216,5 +217,5 @@ function readMaxTokensOverride(request?: NextRequest): number | undefined {
 function readPromptOverride(request: NextRequest | undefined, header: string): string | undefined {
   const raw = request?.headers.get(header)?.trim();
   if (!raw) return undefined;
-  return raw.slice(0, MAX_PROMPT_OVERRIDE_CHARS);
+  return decodePromptHeader(raw).slice(0, MAX_PROMPT_OVERRIDE_CHARS);
 }
