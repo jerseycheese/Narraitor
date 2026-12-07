@@ -2,7 +2,7 @@
 title: Narraitor Project Overview
 tags: [narraitor, overview]
 created: 2025-04-27
-updated: 2026-11-02
+updated: 2026-12-07
 ---
 
 # Narraitor Project Overview
@@ -12,8 +12,7 @@ I built this AI storytelling app that lets you play RPG narratives in any fictio
 
 Middle Earth, the beaches of Normandy, something you invented last week: all fair game. It's designed for solo play when you want a narrative RPG experience but don't have a group or game master available.
 
-## Current Status
-As of v1.13.3 (2026-11-29), the app is past MVP: world creation, character building, AI narrative generation, session persistence, and multi-provider AI are operational. DeepSeek flash through OpenRouter is the recommended text model. v1.13.3 moves Gemini providers saved on `gemini-2.5-flash` to the default model. v1.13.2 moves the default Gemini model to `gemini-3.6-flash` and fixes stories lost or overwritten by reloads, a second tab, or deletes. v1.13.1 fixes New Story hanging after an ending and keeps unrelated characters out of each other's prompts. v1.13 removes the silent server-key fallback, keeps large artwork payloads out of ending and world generation requests, keeps passages over 1,000 characters from losing their middle so mid-passage scene changes reach the choices, fixes provider hydration, and clarifies saving a tested provider. Scene state and the thread-ledger ending gate remain switched off. See [MVP Roadmap](./development/mvp-roadmap.md) and [RELEASES.md](../RELEASES.md) for the running detail.
+What has shipped is in [RELEASES.md](../RELEASES.md). Open work is in the [GitHub milestones](https://github.com/jerseycheese/Narraitor/milestones).
 
 ## Technical Foundation
 
@@ -50,9 +49,6 @@ Built primarily for personal use: solo narrative RPG experiences when you want t
 - **TDD workflow**: Tests before implementation to catch issues early.
 - **Component-first**: Build in Storybook isolation before integration.
 - **Domain boundaries**: Keep related functionality together.
-
-## Current Focus
-v1.14: short chapters with a recap between them (#2265). Narrative-cohesion changes remain paused. See [MVP Roadmap](./development/mvp-roadmap.md) for the active queue.
 
 ## Technical Architecture
 Domain-driven structure with Zustand stores for each area (World, Character, Narrative, etc.). Shared component patterns for wizards and forms. AI service abstractions handle prompt management and context building. Everything's type-safe with validation.
