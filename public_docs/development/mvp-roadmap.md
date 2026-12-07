@@ -1,6 +1,6 @@
 # Narraitor MVP Roadmap
 
-What has shipped is in [RELEASES.md](../../RELEASES.md). Open work is in the [GitHub milestones](https://github.com/jerseycheese/Narraitor/milestones). This page holds the plan and the launch criteria, not status.
+What has shipped is in [RELEASES.md](../../RELEASES.md). Open work is in the [GitHub milestones](https://github.com/jerseycheese/Narraitor/milestones). This page holds the plan and the launch criteria, not status. v1 takes bug fixes only, so the phases below are the original MVP plan, not a work queue.
 
 Narraitor is single-player and browser-local, with the player supplying their own provider key. No
 accounts, no server-side sync. Whether that ever changes is an open decision (#1744), and
@@ -127,4 +127,3 @@ server that has never been decided on, and that decision now lives in #1744.
 - Beta testing feedback incorporated
 - Documentation complete
 - Marketing materials ready
-
