@@ -121,7 +121,10 @@ describe('exportService full-state coverage', () => {
       name: 'W',
       description: 'd',
       genre: 'fantasy',
-      attributes: [{ ...ids, minValue: '1', maxValue: '10', baseValue: 55 }],
+      attributes: [
+        { ...ids, minValue: '1', maxValue: '10', baseValue: 55 },
+        { ...ids, minValue: '0', maxValue: 'Infinity', baseValue: '' },
+      ],
       skills: [{ ...ids, difficulty: 'Hard', minValue: 1, maxValue: 10, baseValue: 5 }],
       settings: { maxAttributes: 5, maxSkills: 5, attributePointPool: 20, skillPointPool: 20 },
       createdAt: '2026-01-01T00:00:00.000Z',
@@ -142,6 +145,9 @@ describe('exportService full-state coverage', () => {
     const restored = useWorldStore.getState().worlds.w2;
     expect(restored.attributes[0]).toEqual(
       expect.objectContaining({ description: '', minValue: 1, maxValue: 10, baseValue: 10 })
+    );
+    expect(restored.attributes[1]).toEqual(
+      expect.objectContaining({ minValue: 0, maxValue: 10, baseValue: 5 })
     );
     expect(restored.skills[0]).toEqual(
       expect.objectContaining({ description: '', difficulty: 'hard' })

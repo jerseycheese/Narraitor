@@ -357,9 +357,12 @@ export function repairWorldSettings(
   return repaired;
 }
 
-// A stored 0 or negative number is a real limit, so only non-numbers fall back.
-const toNumber = (value: unknown, fallback: number): number =>
-  typeof value === 'number' && Number.isFinite(value) ? value : Number(value) || fallback;
+// A stored 0 or negative number is a real limit. Only finite numbers survive:
+// JSON writes Infinity as null, which import would then reject.
+const toNumber = (value: unknown, fallback: number): number => {
+  const parsed = typeof value === 'string' && value.trim() ? Number(value) : value;
+  return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : fallback;
+};
 
 const toText = (value: unknown): string => (typeof value === 'string' ? value : '');
 
