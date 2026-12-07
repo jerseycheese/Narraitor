@@ -45,6 +45,23 @@ export const PROVIDER_CUSTOM_SAFETY_PROMPT_HEADER = 'x-provider-custom-safety-pr
 export const PROVIDER_CUSTOM_SYSTEM_PROMPT_HEADER = 'x-provider-custom-system-prompt';
 
 /**
+ * The two prompt headers carry text the player typed, and a header value can't
+ * hold line breaks or characters outside Latin-1: the browser throws and the
+ * request is never sent. Printable ASCII stays as typed to keep headers small.
+ */
+export function encodePromptHeader(prompt: string): string {
+  return prompt.replace(/[^\x20-\x24\x26-\x7e]+/g, encodeURIComponent);
+}
+
+export function decodePromptHeader(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
  * Stand-in key for a provider the player runs themselves, where there is nobody
  * to authenticate against. Ollama is the case this exists for: it accepts any
  * bearer token and ignores it.

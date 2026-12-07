@@ -1,6 +1,7 @@
 // src/lib/ai/aiFetch.ts
 
 import {
+  encodePromptHeader,
   PROVIDER_API_KEY_HEADER,
   PROVIDER_CUSTOM_SAFETY_PROMPT_HEADER,
   PROVIDER_CUSTOM_SYSTEM_PROMPT_HEADER,
@@ -114,10 +115,10 @@ export async function aiFetch(
     headers.set(PROVIDER_MAX_TOKENS_HEADER, String(advanced.maxTokens));
   }
   if (customSafetyPrompt) {
-    headers.set(PROVIDER_CUSTOM_SAFETY_PROMPT_HEADER, customSafetyPrompt);
+    headers.set(PROVIDER_CUSTOM_SAFETY_PROMPT_HEADER, encodePromptHeader(customSafetyPrompt));
   }
   if (customSystemPrompt) {
-    headers.set(PROVIDER_CUSTOM_SYSTEM_PROMPT_HEADER, customSystemPrompt);
+    headers.set(PROVIDER_CUSTOM_SYSTEM_PROMPT_HEADER, encodePromptHeader(customSystemPrompt));
   }
   return fetch(input, { ...withTimeout, headers });
 }

@@ -6,7 +6,9 @@ jest.mock('@/state/providerStore', () => ({
   getActiveProviderRouting: jest.fn(),
 }));
 
+import type { NextRequest } from 'next/server';
 import { aiFetch, ProviderRateLimitError } from '../aiFetch';
+import { resolveProvider } from '../resolveApiKey';
 import {
   checkActiveProviderRateLimit,
   getActiveProviderAdvancedSettings,
@@ -192,6 +194,16 @@ describe('aiFetch', () => {
     expect(headers.has('x-provider-max-tokens')).toBe(false);
     expect(headers.get('x-provider-custom-safety-prompt')).toBe('keep it PG');
     expect(headers.get('x-provider-custom-system-prompt')).toBe('be terse');
+  });
+
+  test('carries multi-line, non-Latin prompt overrides through to the server', async () => {
+    const prompt = 'Keep it 100% PG — no gore.\nUse “plain” words.';
+    mockGetKey.mockResolvedValue('byo-key');
+    mockGetAdvanced.mockReturnValue({ customSystemPrompt: prompt });
+    await aiFetch('/api/narrative/generate', { method: 'POST' });
+
+    const resolution = resolveProvider({ headers: lastFetchHeaders() } as NextRequest);
+    expect(resolution.ok && resolution.descriptor.customSystemPromptOverride).toBe(prompt);
   });
 
   test('sends no override headers for settings that were never touched', async () => {
