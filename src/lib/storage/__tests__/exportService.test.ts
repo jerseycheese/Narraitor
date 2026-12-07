@@ -113,4 +113,38 @@ describe('exportService full-state coverage', () => {
     expect(useWorldStore.getState().worlds.w1.settings).toEqual(repaired);
     expect(useWorldStore.getState().entities.w1.settings).toEqual(repaired);
   });
+
+  it('restores a backup whose world holds off-format attributes and skills', async () => {
+    const ids = { id: 'x', worldId: 'w2', name: 'N' };
+    const world = {
+      id: 'w2',
+      name: 'W',
+      description: 'd',
+      genre: 'fantasy',
+      attributes: [{ ...ids, minValue: '1', maxValue: '10', baseValue: 55 }],
+      skills: [{ ...ids, difficulty: 'Hard', minValue: 1, maxValue: 10, baseValue: 5 }],
+      settings: { maxAttributes: 5, maxSkills: 5, attributePointPool: 20, skillPointPool: 20 },
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    const payload = {
+      version: '1.0.0',
+      exportedAt: '2026-01-01T00:00:00.000Z',
+      worldState: { worlds: { w2: world } },
+      characterState: {},
+      sessionState: {},
+    };
+    const fakeFile = { text: async () => JSON.stringify(payload) } as unknown as File;
+
+    const res = await importFromFile(fakeFile);
+
+    expect(res.success).toBe(true);
+    const restored = useWorldStore.getState().worlds.w2;
+    expect(restored.attributes[0]).toEqual(
+      expect.objectContaining({ description: '', minValue: 1, maxValue: 10, baseValue: 10 })
+    );
+    expect(restored.skills[0]).toEqual(
+      expect.objectContaining({ description: '', difficulty: 'hard' })
+    );
+  });
 });

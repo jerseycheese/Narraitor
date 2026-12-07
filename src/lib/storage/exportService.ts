@@ -13,7 +13,13 @@ import { useLoreStore } from '../../state/loreStore';
 import { useGoalStore } from '../../state/goalStore';
 import { useWorldThreadStore } from '../../state/worldThreadStore';
 import { useNPCStore } from '../../state/npcStore';
-import { isRecord, repairWorldSettings, validateWorld } from '@/lib/utils/typeGuards';
+import {
+  isRecord,
+  repairWorldAttribute,
+  repairWorldSettings,
+  repairWorldSkill,
+  validateWorld,
+} from '@/lib/utils/typeGuards';
 import { getTimestamp } from '../utils';
 
 const CURRENT_VERSION = '1.0.0';
@@ -105,18 +111,30 @@ export async function downloadGameState(): Promise<void> {
 }
 
 /**
- * A backup can carry a world saved with a cleared or zero limit. Repair it so
- * that one field doesn't fail validation and refuse the whole file.
+ * A backup can carry a world saved with a cleared or zero limit, or an
+ * off-format attribute or skill. Repair those so that one field doesn't fail
+ * validation and refuse the whole file.
  */
-function repairImportedWorldSettings(gameState: unknown): void {
+function repairImportedWorlds(gameState: unknown): void {
   if (!isRecord(gameState) || !isRecord(gameState.worldState)) return;
 
   const { worlds, entities } = gameState.worldState;
   for (const records of [worlds, entities]) {
     if (!isRecord(records)) continue;
     for (const world of Object.values(records)) {
-      if (isRecord(world) && isRecord(world.settings)) {
+      if (!isRecord(world)) continue;
+      if (isRecord(world.settings)) {
         world.settings = repairWorldSettings(world.settings);
+      }
+      if (Array.isArray(world.attributes)) {
+        world.attributes = world.attributes.map((attribute) =>
+          isRecord(attribute) ? repairWorldAttribute(attribute) : attribute
+        );
+      }
+      if (Array.isArray(world.skills)) {
+        world.skills = world.skills.map((skill) =>
+          isRecord(skill) ? repairWorldSkill(skill) : skill
+        );
       }
     }
   }
@@ -124,7 +142,7 @@ function repairImportedWorldSettings(gameState: unknown): void {
 
 async function importGameState(gameState: unknown): Promise<ImportResult> {
   try {
-    repairImportedWorldSettings(gameState);
+    repairImportedWorlds(gameState);
     const validationResult = validateGameState(gameState);
 
     if (!validationResult.valid) {

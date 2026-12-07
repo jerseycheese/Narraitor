@@ -211,6 +211,24 @@ describe('worldAnalyzer', () => {
     expect(result.skills[0].accepted).toBe(true);
   });
 
+  test('normalizes off-format values so the saved world passes validation', async () => {
+    mockGenerateContent.mockResolvedValue({
+      content: JSON.stringify({
+        attributes: [{ name: 'Grit', minValue: '1', maxValue: '10' }],
+        skills: [{ name: 'Ride', difficulty: 'Hard' }],
+      }),
+    });
+
+    const result = await analyzeWorldDescription('Test description', 'player-key');
+
+    expect(result.attributes[0]).toEqual(
+      expect.objectContaining({ description: '', minValue: 1, maxValue: 10, baseValue: 5 })
+    );
+    expect(result.skills[0]).toEqual(
+      expect.objectContaining({ description: '', difficulty: 'hard' })
+    );
+  });
+
   test('handles network errors gracefully', async () => {
     mockGenerateContent.mockRejectedValue(new Error('Network error'));
 
