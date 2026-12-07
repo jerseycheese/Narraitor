@@ -61,6 +61,10 @@ Other gates, by what you touched:
   `seedTestData(page)`, so there's no separate seed step. Update snapshots deliberately with
   `test:visual:update`; prune orphans with `test:visual:prune`. User-facing specs should cover
   light and dark, or carry an inline reason and tracking issue for a single-scheme exception.
+  Before pushing a change to a page covered by `tests/visual`, run that spec locally
+  (`npm run test:visual -- tests/visual/<spec>.spec.ts`). A diff there means the PR will fail
+  visual CI: say so in the PR body, and on the first red run check that the CI screenshot shows
+  the intended change, then adopt it as the baseline.
 - `npm run test:e2e:critical` — Playwright critical path.
 - `npm run build` — production build (includes a Storybook build step).
 - If local Jest runs out of memory, `npm run test:ci` exists for that (4GB Node heap).
