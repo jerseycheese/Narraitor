@@ -212,6 +212,39 @@ describe('ActiveGameSession Manuscript Layout', () => {
     expect(hudToggle).toBeEnabled();
   });
 
+  describe('test-seeded characters on window', () => {
+    const planted = {
+      'char-planted': { id: 'char-planted', name: 'Planted', worldId: mockWorldId, skills: [] },
+    };
+
+    afterEach(() => {
+      delete window.__TEST_CHARACTERS__;
+      delete window.__PLAYWRIGHT__;
+    });
+
+    it('ignores them outside a Playwright run', async () => {
+      window.__TEST_CHARACTERS__ = planted as unknown as typeof window.__TEST_CHARACTERS__;
+
+      render(
+        <ActiveGameSession worldId={mockWorldId} sessionId={mockSessionId} onChoiceSelected={jest.fn()} />
+      );
+
+      expect(await screen.findByRole('button', { name: /hero/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /planted/i })).not.toBeInTheDocument();
+    });
+
+    it('uses them under Playwright', async () => {
+      window.__PLAYWRIGHT__ = true;
+      window.__TEST_CHARACTERS__ = planted as unknown as typeof window.__TEST_CHARACTERS__;
+
+      render(
+        <ActiveGameSession worldId={mockWorldId} sessionId={mockSessionId} onChoiceSelected={jest.fn()} />
+      );
+
+      expect(await screen.findByRole('button', { name: /planted/i })).toBeInTheDocument();
+    });
+  });
+
   it('renders session control buttons in the action rail when progressive disclosure is ON', async () => {
     (isFeatureEnabled as jest.Mock).mockImplementation((flag) => flag === 'PROGRESSIVE_DISCLOSURE');
     render(

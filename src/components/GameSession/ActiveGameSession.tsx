@@ -40,6 +40,7 @@ import { SceneStatus } from './SceneStatus';
 import { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { isFeatureEnabled } from '@/lib/featureFlags';
+import { isPlaywrightEnv } from '@/lib/utils/isPlaywrightEnv';
 
 type DrawerType = 'character' | 'inventory' | 'story-summary' | 'choice-history' | 'journal';
 
@@ -112,11 +113,9 @@ const ActiveGameSession: React.FC<ActiveGameSessionProps> = ({
 
   const isProgressiveDisclosureEnabled = isFeatureEnabled('PROGRESSIVE_DISCLOSURE');
 
-  // Check for test data to support visual regression tests (guarded for SSR)
-  const testCharacters =
-    typeof window !== 'undefined'
-      ? (window as typeof window & { __TEST_CHARACTERS__?: Record<string, StoreCharacter> }).__TEST_CHARACTERS__
-      : undefined;
+  // Visual specs seed a frozen character here. Read only under Playwright, so
+  // a stray global in a real browser can't swap the player's character.
+  const testCharacters = isPlaywrightEnv() ? window.__TEST_CHARACTERS__ : undefined;
   const isTestMode = !!testCharacters;
   
   // Get character ID from session store

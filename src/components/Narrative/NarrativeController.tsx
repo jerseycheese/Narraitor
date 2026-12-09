@@ -433,75 +433,7 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
     }
 
     // Load segments for the current session
-    let existingSegments = getSessionSegments(sessionId);
-
-    if (existingSegments.length === 0 && typeof window !== 'undefined') {
-      const testWindow = window as typeof window & {
-        __TEST_SEGMENTS__?: Record<string, NarrativeSegment>;
-        __TEST_SESSION_SEGMENTS__?: Record<string, string[]>;
-      };
-
-      const seededIds = testWindow.__TEST_SESSION_SEGMENTS__?.[sessionId] || [];
-      if (seededIds.length > 0) {
-        const seededSegments = seededIds
-          .map((segmentId) => {
-            const raw = testWindow.__TEST_SEGMENTS__?.[segmentId];
-            if (!raw) return null;
-            return {
-              ...raw,
-              id: raw.id ?? segmentId,
-              sessionId: raw.sessionId ?? sessionId,
-              timestamp:
-                raw.timestamp instanceof Date
-                  ? raw.timestamp
-                  : new Date(
-                      typeof raw.timestamp === 'string'
-                        ? raw.timestamp
-                        : (raw.createdAt ?? Date.now())
-                    ),
-              createdAt:
-                typeof raw.createdAt === 'string'
-                  ? raw.createdAt
-                  : new Date(
-                      typeof raw.createdAt === 'string'
-                        ? raw.createdAt
-                        : Date.now()
-                    ).toISOString(),
-              updatedAt:
-                typeof raw.updatedAt === 'string'
-                  ? raw.updatedAt
-                  : new Date(
-                      typeof raw.updatedAt === 'string'
-                        ? raw.updatedAt
-                        : (raw.createdAt ?? Date.now())
-                    ).toISOString(),
-            } as NarrativeSegment;
-          })
-          .filter((segment): segment is NarrativeSegment => Boolean(segment));
-
-        if (seededSegments.length > 0) {
-          useNarrativeStore.setState((state) => ({
-            ...state,
-            segments: {
-              ...state.segments,
-              ...seededSegments.reduce<Record<string, NarrativeSegment>>(
-                (acc, segment) => {
-                  acc[segment.id] = segment;
-                  return acc;
-                },
-                {}
-              ),
-            },
-            sessionSegments: {
-              ...state.sessionSegments,
-              [sessionId]: seededIds,
-            },
-          }));
-
-          existingSegments = seededSegments;
-        }
-      }
-    }
+    const existingSegments = getSessionSegments(sessionId);
 
     setSegments(existingSegments);
 
