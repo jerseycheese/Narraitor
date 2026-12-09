@@ -91,7 +91,8 @@ export const POST = withAIRoute(async (request: NextRequest) => {
     // An empty body is fine — defaults apply.
   }
 
-  const type = body.type ?? 'gemini';
+  // Only an absent type means Gemini; null or any other value is checked by the guard.
+  const type = body.type === undefined ? 'gemini' : body.type;
   if (!isProviderType(type) || !isProviderSupported(type)) {
     return fail('UNSUPPORTED_PROVIDER');
   }

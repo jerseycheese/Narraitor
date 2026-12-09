@@ -145,7 +145,7 @@ describe('POST /api/ai/validate-provider', () => {
 
   test('rejects a provider type outside the known set without calling upstream', async () => {
     // Inherited Object keys like 'constructor' must not pass as a provider type.
-    for (const badType of ['not-a-real-provider', 'constructor', 'toString', 123, true, {}]) {
+    for (const badType of ['not-a-real-provider', 'constructor', 'toString', null, 123, true, {}]) {
       const response = await POST(buildRequest({ key: KEY, body: { type: badType } }));
       const data = await response.json();
 

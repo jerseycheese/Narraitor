@@ -111,11 +111,13 @@ describe('POST /api/ai/models', () => {
     expect(data.error).toBe('UNSUPPORTED_PROVIDER');
   });
 
-  it('returns UNSUPPORTED_PROVIDER for an inherited Object key without discovering models', async () => {
-    const response = await POST(buildRequest({ key: 'k', body: { type: 'constructor' } }));
-    const data = await response.json();
+  it('returns UNSUPPORTED_PROVIDER for an inherited Object key or null without discovering models', async () => {
+    for (const badType of ['constructor', null]) {
+      const response = await POST(buildRequest({ key: 'k', body: { type: badType } }));
+      const data = await response.json();
 
-    expect(data).toEqual({ models: [], error: 'UNSUPPORTED_PROVIDER' });
+      expect(data).toEqual({ models: [], error: 'UNSUPPORTED_PROVIDER' });
+    }
     expect(mockDiscoverModels).not.toHaveBeenCalled();
   });
 
