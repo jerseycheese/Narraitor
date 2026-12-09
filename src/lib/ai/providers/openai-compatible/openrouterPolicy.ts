@@ -1,6 +1,7 @@
 // src/lib/ai/providers/openai-compatible/openrouterPolicy.ts
 
 import Logger from '@/lib/utils/logger';
+import { readBoundedJson, sendProviderRequest } from '../core/request';
 
 const logger = new Logger('OpenRouterPolicy');
 
@@ -101,11 +102,9 @@ export async function getOpenRouterModelMetadata(
   const effectiveTimeoutMs = options?.timeoutMs
     ? Math.min(options.timeoutMs, OPENROUTER_METADATA_TIMEOUT_MS)
     : OPENROUTER_METADATA_TIMEOUT_MS;
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), effectiveTimeoutMs);
-  const onAbort = () => controller.abort();
-  options?.signal?.addEventListener('abort', onAbort, { once: true });
+  // One budget covers the request and the body read, so a slow body cannot
+  // stretch the lookup past the timeout the caller asked for.
+  const deadline = now + effectiveTimeoutMs;
 
   try {
     const headers: Record<string, string> = {};
@@ -113,9 +112,12 @@ export async function getOpenRouterModelMetadata(
       headers['Authorization'] = `Bearer ${apiKey}`;
     }
 
-    const response = await fetch(OPENROUTER_MODELS_ENDPOINT, {
-      headers: Object.keys(headers).length > 0 ? headers : undefined,
-      signal: controller.signal,
+    // SECURITY: the same bounded path model discovery uses for this endpoint —
+    // redirects refused and the third-party body capped before it is parsed.
+    const response = await sendProviderRequest(OPENROUTER_MODELS_ENDPOINT, headers, null, {
+      method: 'GET',
+      timeoutMs: effectiveTimeoutMs,
+      signal: options?.signal,
     });
 
     if (!response.ok) {
@@ -123,7 +125,10 @@ export async function getOpenRouterModelMetadata(
       return undefined;
     }
 
-    const json = (await response.json()) as { data?: OpenRouterModelMetadata[] };
+    const json = await readBoundedJson<{ data?: OpenRouterModelMetadata[] }>(response, undefined, {
+      timeoutMs: Math.max(0, deadline - Date.now()),
+      signal: options?.signal,
+    });
     if (Array.isArray(json.data)) {
       for (const item of json.data) {
         if (item && typeof item.id === 'string') {
@@ -139,9 +144,6 @@ export async function getOpenRouterModelMetadata(
     } else {
       logger.warn('Error fetching OpenRouter model metadata', error);
     }
-  } finally {
-    clearTimeout(timeoutId);
-    options?.signal?.removeEventListener('abort', onAbort);
   }
 
   return undefined;

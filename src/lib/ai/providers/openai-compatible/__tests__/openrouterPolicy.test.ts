@@ -8,6 +8,7 @@ import {
   supportsReasoning,
   OPENROUTER_CHAT_ENDPOINT,
 } from '../openrouterPolicy';
+import { MAX_RESPONSE_BODY_BYTES } from '../../core/request';
 
 describe('openrouterPolicy', () => {
   const originalFetch = global.fetch;
@@ -139,6 +140,33 @@ describe('openrouterPolicy', () => {
       const second = await getOpenRouterModelMetadata('test/cached-model', 'key123');
       expect(second).toEqual(mockModel);
       expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses redirects on the models fetch', async () => {
+      const fetchMock = jest.fn().mockResolvedValue(
+        new Response(JSON.stringify({ data: [] }), { status: 200 })
+      );
+      global.fetch = fetchMock as typeof fetch;
+
+      await getOpenRouterModelMetadata('test/model');
+      expect(fetchMock.mock.calls[0][1]?.redirect).toBe('error');
+    });
+
+    it('rejects a models response past the size cap and caches nothing', async () => {
+      const padding = 'x'.repeat(MAX_RESPONSE_BODY_BYTES);
+      const oversized = JSON.stringify({ data: [{ id: 'test/model' }], padding });
+      global.fetch = jest.fn().mockResolvedValue(
+        new Response(oversized, { status: 200 })
+      ) as typeof fetch;
+
+      await expect(getOpenRouterModelMetadata('test/model')).resolves.toBeUndefined();
+
+      const fetchAgain = jest.fn().mockResolvedValue(
+        new Response(JSON.stringify({ data: [{ id: 'test/model' }] }), { status: 200 })
+      );
+      global.fetch = fetchAgain as typeof fetch;
+      await expect(getOpenRouterModelMetadata('test/model')).resolves.toEqual({ id: 'test/model' });
+      expect(fetchAgain).toHaveBeenCalledTimes(1);
     });
 
     it('handles non-200 responses gracefully without throwing', async () => {

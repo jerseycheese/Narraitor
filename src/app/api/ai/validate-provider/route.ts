@@ -97,9 +97,16 @@ export const POST = withAIRoute(async (request: NextRequest) => {
     return fail('UNSUPPORTED_PROVIDER');
   }
 
-  if (type === 'gemini') return validateGemini(key, body.model);
-  if (type === 'claude') return validateClaude(key, body.model);
-  return validateOpenAICompatible(key, type, body.endpoint, body.model);
+  // Parsed once here. An absent model means the provider's default; anything
+  // else must be a string, and each validator checks its own id syntax.
+  if (body.model !== undefined && typeof body.model !== 'string') {
+    return fail('INVALID_MODEL');
+  }
+  const model = typeof body.model === 'string' ? body.model.trim() : undefined;
+
+  if (type === 'gemini') return validateGemini(key, model);
+  if (type === 'claude') return validateClaude(key, model);
+  return validateOpenAICompatible(key, type, body.endpoint, model);
 });
 
 /**
@@ -107,17 +114,12 @@ export const POST = withAIRoute(async (request: NextRequest) => {
  * safety settings the app actually sends so a key that works here works for
  * generation too.
  */
-async function validateGemini(key: string, requestedModel?: unknown) {
-  if (requestedModel !== undefined && typeof requestedModel !== 'string') {
+async function validateGemini(key: string, model: string | undefined) {
+  if (model !== undefined && !isValidGeminiModel(model)) {
     return fail('INVALID_MODEL');
   }
 
-  const model = typeof requestedModel === 'string' ? requestedModel.trim() : undefined;
-  if (requestedModel !== undefined && (!model || !isValidGeminiModel(model))) {
-    return fail('INVALID_MODEL');
-  }
-
-  const effectiveModel = model || DEFAULT_TEXT_MODEL;
+  const effectiveModel = model ?? DEFAULT_TEXT_MODEL;
   const endpoint = `${GEMINI_MODELS_BASE}/${encodeURIComponent(effectiveModel)}:generateContent`;
 
   try {
@@ -156,18 +158,9 @@ async function validateGemini(key: string, requestedModel?: unknown) {
  * which keeps this ping's wire shape from drifting out of sync with the
  * generation path the way a hand-rolled OpenAI-shaped ping would.
  */
-async function validateClaude(key: string, requestedModel?: unknown) {
-  if (requestedModel !== undefined && typeof requestedModel !== 'string') {
-    return fail('INVALID_MODEL');
-  }
-
-  const trimmed = typeof requestedModel === 'string' ? requestedModel.trim() : undefined;
-  if (requestedModel !== undefined && (!trimmed || !isValidBodyModel(trimmed))) {
-    return fail('INVALID_MODEL');
-  }
-
-  const model = trimmed || getPresetById('claude')?.defaultModel;
-  if (!model || !isValidBodyModel(model)) return fail('INVALID_MODEL');
+async function validateClaude(key: string, requestedModel: string | undefined) {
+  const model = requestedModel ?? getPresetById('claude')?.defaultModel;
+  if (!isValidBodyModel(model)) return fail('INVALID_MODEL');
 
   const descriptor: ProviderDescriptor = { type: 'claude', endpoint: '', model, apiKey: key };
 
@@ -198,16 +191,12 @@ async function validateOpenAICompatible(
   key: string,
   type: ProviderType,
   endpoint: unknown,
-  requestedModel: unknown
+  model: string | undefined
 ) {
   if (typeof endpoint !== 'string' || !isSafeProviderEndpoint(endpoint)) {
     return fail('INVALID_ENDPOINT');
   }
-  if (typeof requestedModel !== 'string') {
-    return fail('INVALID_MODEL');
-  }
-  const model = requestedModel.trim();
-  if (!model || !isValidBodyModel(model)) {
+  if (!isValidBodyModel(model)) {
     return fail('INVALID_MODEL');
   }
 

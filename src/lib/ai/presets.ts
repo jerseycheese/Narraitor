@@ -2,6 +2,7 @@
 
 import type { ProviderPreset } from '@/types/provider.types';
 import { KEYLESS_PROVIDER_KEY } from './providerKeyHeader';
+import { OPENROUTER_CHAT_ENDPOINT } from './providers/openai-compatible/openrouterPolicy';
 
 /**
  * Provider presets shown in the configuration wizard.
@@ -24,7 +25,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     id: 'openrouter',
     name: 'OpenRouter',
     type: 'openai-compatible',
-    endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+    endpoint: OPENROUTER_CHAT_ENDPOINT,
     requiresEndpoint: false,
     modelDiscovery: true,
     defaultModel: '~deepseek/deepseek-flash-latest',

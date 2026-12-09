@@ -168,14 +168,4 @@ export interface ProviderPreset {
 export interface DiscoveredModel {
   id: string;
   name: string;
-  description?: string;
-  contextLength?: number;
-  reasoning?: boolean;
-  supportedParameters?: string[];
-  reasoningPolicy?: {
-    mandatory?: boolean;
-    defaultEnabled?: boolean;
-    supportedEfforts?: string[];
-    defaultEffort?: string;
-  };
 }
