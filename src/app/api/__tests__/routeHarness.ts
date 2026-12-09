@@ -134,3 +134,32 @@ export function sentUpstreamBody(stub: jest.Mock): Record<string, unknown> {
   const [, init] = stub.mock.calls[0] as [string, { body: string }];
   return JSON.parse(init.body);
 }
+
+type RouteHandler = (request: NextRequest) => Promise<Response>;
+
+/**
+ * Wire `fetch` the way a browser and server see it together: a relative
+ * `/api/...` URL goes to that route's real handler as a NextRequest built from
+ * exactly what the client sent, and any absolute URL goes to the `upstream`
+ * stub that stands in for the provider. Lets a test drive a real client
+ * function across the client-to-route seam with only the provider faked.
+ */
+export function routeClientFetch(
+  routes: Record<string, RouteHandler>,
+  upstream: jest.Mock
+): jest.Mock {
+  const router = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const handler = routes[url];
+    if (handler) {
+      // The DOM and Next.js RequestInit types differ only in how they type `signal`.
+      const routeInit = init as ConstructorParameters<typeof NextRequest>[1];
+      return handler(new NextRequest(`http://localhost:3000${url}`, routeInit));
+    }
+    if (url.startsWith('/')) throw new Error(`No route wired for ${url}`);
+    return upstream(url, init);
+  });
+
+  global.fetch = router as unknown as typeof fetch;
+  return router;
+}
