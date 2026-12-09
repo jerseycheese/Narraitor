@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ExportImportControls } from '../ExportImportControls';
 import * as exportService from '../../../lib/storage/exportService';
 
@@ -64,30 +64,51 @@ describe('ExportImportControls', () => {
   });
 
   describe('import functionality', () => {
-    test('handles file selection', async () => {
+    const pickFile = (contents = '{"test": "data"}') => {
+      const fileInput = screen.getByLabelText(/import game/i);
+      const mockFile = new File([contents], 'save.json', { type: 'application/json' });
+      fireEvent.change(fileInput, { target: { files: [mockFile] } });
+      return mockFile;
+    };
+
+    const confirmImport = () => {
+      const dialog = screen.getByRole('dialog');
+      fireEvent.click(within(dialog).getByRole('button', { name: /replace my data/i }));
+    };
+
+    test('choosing a file asks before replacing anything', () => {
       render(<ExportImportControls />);
 
-      const fileInput = screen.getByLabelText(/import game/i);
-      const mockFile = new File(['{"test": "data"}'], 'save.json', { type: 'application/json' });
+      pickFile();
 
-      fireEvent.change(fileInput, { target: { files: [mockFile] } });
-
-      await waitFor(() => {
-        expect(screen.getByText(/importing/i)).toBeInTheDocument();
-      });
+      expect(screen.getByRole('dialog')).toHaveTextContent(/replace/i);
+      expect(mockedImportFromFile).not.toHaveBeenCalled();
     });
 
-    test('shows import success message', async () => {
+    test('confirming imports the chosen file', async () => {
       render(<ExportImportControls />);
 
-      const fileInput = screen.getByLabelText(/import game/i);
-      const mockFile = new File(['{"test": "data"}'], 'save.json', { type: 'application/json' });
-
-      fireEvent.change(fileInput, { target: { files: [mockFile] } });
+      const mockFile = pickFile();
+      confirmImport();
 
       await waitFor(() => {
         expect(screen.getByText(/import successful/i)).toBeInTheDocument();
       });
+      expect(mockedImportFromFile).toHaveBeenCalledWith(mockFile);
+    });
+
+    test('cancel leaves data unchanged and the same file can be picked again', () => {
+      render(<ExportImportControls />);
+
+      pickFile();
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /cancel/i }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(mockedImportFromFile).not.toHaveBeenCalled();
+      expect((screen.getByLabelText(/import game/i) as HTMLInputElement).value).toBe('');
+
+      pickFile();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
     test('shows import error message', async () => {
@@ -95,10 +116,8 @@ describe('ExportImportControls', () => {
 
       render(<ExportImportControls />);
 
-      const fileInput = screen.getByLabelText(/import game/i);
-      const mockFile = new File(['invalid'], 'save.json', { type: 'application/json' });
-
-      fireEvent.change(fileInput, { target: { files: [mockFile] } });
+      pickFile('invalid');
+      confirmImport();
 
       await waitFor(() => {
         expect(screen.getByText(/invalid file/i)).toBeInTheDocument();

@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useRef } from 'react';
+import { ConfirmationDialog } from '@/components/ConfirmationDialog/ConfirmationDialog';
 import { Button } from '@/components/ui/button';
 import { ErrorDisplay } from '@/components/ui/ErrorDisplay/ErrorDisplay';
 import { downloadGameState, importFromFile } from '@/lib/storage/exportService';
@@ -26,6 +27,7 @@ export function ExportImportControls({ className = '' }: ExportImportControlsPro
   const [isImporting, setIsImporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [messageType, setMessageType] = useState<'success' | 'error'>('success');
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const showMessage = (text: string, type: 'success' | 'error') => {
@@ -53,15 +55,15 @@ export function ExportImportControls({ className = '' }: ExportImportControlsPro
     }
   };
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const clearInput = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-
-    const clearInput = () => {
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    };
 
     // The accept=".json" attribute is a UI hint only; users can still pick
     // anything via "All Files". Validate at the boundary before reading.
@@ -78,6 +80,20 @@ export function ExportImportControls({ className = '' }: ExportImportControlsPro
       return;
     }
 
+    // Importing replaces every store, so nothing runs until the player confirms.
+    setPendingFile(file);
+  };
+
+  const handleCancelImport = () => {
+    setPendingFile(null);
+    clearInput();
+  };
+
+  const handleConfirmImport = async () => {
+    const file = pendingFile;
+    if (!file) return;
+
+    setPendingFile(null);
     setIsImporting(true);
 
     try {
@@ -143,6 +159,17 @@ export function ExportImportControls({ className = '' }: ExportImportControlsPro
           onDismiss={() => setMessage(null)}
         />
       )}
+
+      <ConfirmationDialog
+        isOpen={pendingFile !== null}
+        onClose={handleCancelImport}
+        onConfirm={handleConfirmImport}
+        title="Replace your game data?"
+        message={`Importing ${pendingFile?.name ?? 'this file'} replaces all your worlds, characters, and stories with the ones in the file. This can't be undone. To keep what you have now, cancel and export it first.`}
+        variant="destructive"
+        confirmText="Replace My Data"
+        cancelText="Cancel"
+      />
 
       <div className="settings-export-import-help">
         <p>
