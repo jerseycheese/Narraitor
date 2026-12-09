@@ -19,7 +19,7 @@ import {
   presetHeadersForEndpoint,
   presetMaxOutputTokensParamForEndpoint,
 } from './presets';
-import { isProviderSupported } from './providers/adapterRegistry';
+import { isProviderSupported, isProviderType } from './providers/adapterRegistry';
 import { isSafeProviderEndpoint } from './providers/endpointGuard';
 import { isValidBodyModel, isValidGeminiModel } from './modelSyntax';
 import type { ProviderDescriptor } from './providers/types';
@@ -35,8 +35,6 @@ import type { ProviderType } from '@/types/provider.types';
  *
  * SECURITY: never log a descriptor or any of these header values.
  */
-
-const PROVIDER_TYPES: ProviderType[] = ['gemini', 'openai-compatible', 'claude', 'ollama'];
 
 const MAX_PROMPT_OVERRIDE_CHARS = 4000;
 
@@ -132,9 +130,8 @@ function readProviderType(request?: NextRequest): ProviderType | null {
   const raw = request?.headers.get(PROVIDER_TYPE_HEADER)?.trim().toLowerCase();
   if (!raw) return 'gemini';
 
-  const type = PROVIDER_TYPES.find((candidate) => candidate === raw);
-  if (!type || !isProviderSupported(type)) return null;
-  return type;
+  if (!isProviderType(raw) || !isProviderSupported(raw)) return null;
+  return raw;
 }
 
 /**

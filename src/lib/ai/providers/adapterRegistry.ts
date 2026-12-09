@@ -28,9 +28,20 @@ const ADAPTERS: Partial<Record<ProviderType, ProviderAdapter>> = {
   claude: claudeAdapter,
 };
 
+const PROVIDER_TYPES: readonly ProviderType[] = ['gemini', 'openai-compatible', 'claude', 'ollama'];
+
+/**
+ * Whether an untrusted value (a request body or header) names a known provider type.
+ * Use this instead of a cast: a lookup keyed by a cast string lets inherited Object
+ * keys such as `constructor` through.
+ */
+export function isProviderType(value: unknown): value is ProviderType {
+  return typeof value === 'string' && (PROVIDER_TYPES as readonly string[]).includes(value);
+}
+
 /** The adapter for a provider type, or null when we can't talk to it yet. */
 export function getProviderAdapter(type: ProviderType): ProviderAdapter | null {
-  return ADAPTERS[type] ?? null;
+  return Object.hasOwn(ADAPTERS, type) ? (ADAPTERS[type] ?? null) : null;
 }
 
 /** Whether a provider type can be used for text generation at all. */

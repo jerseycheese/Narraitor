@@ -5,7 +5,7 @@ import { withAIRoute, makeGeminiRequest } from '@/utils/apiHelpers';
 import { DEFAULT_TEXT_MODEL, getSafetySettings } from '@/lib/ai/config';
 import { getThinkingConfig } from '@/lib/ai/thinkingConfig';
 import { PROVIDER_API_KEY_HEADER } from '@/lib/ai/providerKeyHeader';
-import { getProviderAdapter } from '@/lib/ai/providers/adapterRegistry';
+import { isProviderSupported, isProviderType } from '@/lib/ai/providers/adapterRegistry';
 import { claudeAdapter } from '@/lib/ai/providers/claude/adapter';
 import { isSafeProviderEndpoint } from '@/lib/ai/providers/endpointGuard';
 import { isValidBodyModel, isValidGeminiModel } from '@/lib/ai/modelSyntax';
@@ -91,12 +91,9 @@ export const POST = withAIRoute(async (request: NextRequest) => {
     // An empty body is fine — defaults apply.
   }
 
-  if (body.type !== undefined && typeof body.type !== 'string') {
-    return fail('UNSUPPORTED_PROVIDER');
-  }
-
-  const type = (body.type ?? 'gemini') as ProviderType;
-  if (!getProviderAdapter(type)) {
+  // Only an absent type means Gemini; null or any other value is checked by the guard.
+  const type = body.type === undefined ? 'gemini' : body.type;
+  if (!isProviderType(type) || !isProviderSupported(type)) {
     return fail('UNSUPPORTED_PROVIDER');
   }
 
