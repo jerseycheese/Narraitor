@@ -111,6 +111,14 @@ describe('POST /api/ai/models', () => {
     expect(data.error).toBe('UNSUPPORTED_PROVIDER');
   });
 
+  it('returns UNSUPPORTED_PROVIDER for an inherited Object key without discovering models', async () => {
+    const response = await POST(buildRequest({ key: 'k', body: { type: 'constructor' } }));
+    const data = await response.json();
+
+    expect(data).toEqual({ models: [], error: 'UNSUPPORTED_PROVIDER' });
+    expect(mockDiscoverModels).not.toHaveBeenCalled();
+  });
+
   it('enforces rate limiting through withAIRoute', async () => {
     (globalRateLimiter.checkLimit as jest.Mock).mockReturnValueOnce({
       allowed: false,

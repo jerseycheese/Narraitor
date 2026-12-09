@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAIRoute } from '@/utils/apiHelpers';
 import { PROVIDER_API_KEY_HEADER } from '@/lib/ai/providerKeyHeader';
 import { discoverModels } from '@/lib/ai/modelDiscovery';
-import type { ProviderType } from '@/types/provider.types';
+import { isProviderType } from '@/lib/ai/providers/adapterRegistry';
 
 export const maxDuration = 60;
 
@@ -18,11 +18,11 @@ export const POST = withAIRoute(async (request: NextRequest) => {
     // An empty body will be validated below.
   }
 
-  if (body.type !== undefined && typeof body.type !== 'string') {
+  const type = body.type ?? 'gemini';
+  if (!isProviderType(type)) {
     return NextResponse.json({ models: [], error: 'UNSUPPORTED_PROVIDER' });
   }
 
-  const type = (body.type ?? 'gemini') as ProviderType;
   const endpoint = typeof body.endpoint === 'string' ? body.endpoint.trim() : undefined;
 
   const result = await discoverModels({
