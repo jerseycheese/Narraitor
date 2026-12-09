@@ -1,14 +1,15 @@
 // src/lib/api/discoverModelsClient.ts
 
 import { PROVIDER_API_KEY_HEADER } from '@/lib/ai/providerKeyHeader';
-import type { DiscoveredModel, ProviderType } from '@/types/provider.types';
+import type { DiscoverModelsResult, DiscoveryError } from '@/lib/ai/modelDiscovery';
+import type { ProviderType } from '@/types/provider.types';
 
-export interface DiscoverModelsResult {
-  models: DiscoveredModel[];
-  error?: string;
-}
+/** The route's result, plus the outcome only the client sees: a cancelled request. */
+type DiscoverProviderModelsResult = Omit<DiscoverModelsResult, 'error'> & {
+  error?: DiscoveryError | 'ABORTED';
+};
 
-export interface DiscoverModelsParams {
+interface DiscoverProviderModelsParams {
   apiKey?: string | null;
   type: ProviderType;
   endpoint?: string;
@@ -20,8 +21,8 @@ export interface DiscoverModelsParams {
  * Candidate credentials travel ONLY in the x-provider-api-key header and stay request-scoped.
  */
 export async function discoverProviderModels(
-  params: DiscoverModelsParams
-): Promise<DiscoverModelsResult> {
+  params: DiscoverProviderModelsParams
+): Promise<DiscoverProviderModelsResult> {
   try {
     const response = await fetch('/api/ai/models', {
       method: 'POST',

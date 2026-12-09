@@ -167,43 +167,6 @@ describe('modelDiscovery', () => {
       expect(result[0].name).toBe('Llama 3 8B');
     });
 
-    it('preserves supported parameters and normalized reasoning policy', () => {
-      const raw = [
-        {
-          id: 'deepseek/deepseek-r1',
-          name: 'DeepSeek R1',
-          supported_parameters: ['reasoning', 'temperature'],
-          reasoning: {
-            mandatory: true,
-            default_enabled: false,
-            supported_efforts: ['low', 'high'],
-            default_effort: 'high',
-          },
-        },
-        {
-          id: 'openai/gpt-4o',
-          name: 'GPT-4o',
-          supported_parameters: ['temperature'],
-        },
-      ];
-      const result = filterOpenRouterModels(raw);
-      expect(result[0]).toMatchObject({
-        reasoning: true,
-        supportedParameters: ['reasoning', 'temperature'],
-        reasoningPolicy: {
-          mandatory: true,
-          defaultEnabled: false,
-          supportedEfforts: ['low', 'high'],
-          defaultEffort: 'high',
-        },
-      });
-      expect(result[1]).toMatchObject({
-        reasoning: false,
-        supportedParameters: ['temperature'],
-      });
-      expect(result[1].reasoningPolicy).toBeUndefined();
-    });
-
     it('uses explicit output modalities while retaining text-plus-image models', () => {
       const raw = [
         {
@@ -228,26 +191,18 @@ describe('modelDiscovery', () => {
       ]);
     });
 
-    it('skips malformed optional metadata without dropping the catalogue', () => {
+    it('skips malformed architecture metadata without dropping the catalogue', () => {
       const raw = [
         {
           id: 'provider/model',
           architecture: { modality: 12, output_modalities: 'image' },
-          supported_parameters: 12,
-          reasoning: {
-            mandatory: 'yes',
-            default_enabled: false,
-            supported_efforts: ['low', 3],
-            default_effort: 5,
-          },
         },
         { id: 'provider/next-model' },
       ];
-      expect(filterOpenRouterModels(raw)).toMatchObject([
-        { id: 'provider/model', reasoning: true, reasoningPolicy: { defaultEnabled: false } },
-        { id: 'provider/next-model', reasoning: false },
+      expect(filterOpenRouterModels(raw)).toEqual([
+        { id: 'provider/model', name: 'provider/model' },
+        { id: 'provider/next-model', name: 'provider/next-model' },
       ]);
-      expect(filterOpenRouterModels(raw)[0].supportedParameters).toBeUndefined();
     });
   });
 
@@ -257,7 +212,6 @@ describe('modelDiscovery', () => {
         {
           name: 'models/gemini-2.5-flash',
           displayName: 'Gemini 2.5 Flash',
-          description: 'Fast and versatile model',
           supportedGenerationMethods: ['generateContent', 'countTokens'],
         },
         {
@@ -272,15 +226,7 @@ describe('modelDiscovery', () => {
         },
       ];
       const result = filterGeminiModels(raw);
-      expect(result).toEqual([
-        {
-          id: 'gemini-2.5-flash',
-          name: 'Gemini 2.5 Flash',
-          description: 'Fast and versatile model',
-          contextLength: undefined,
-          reasoning: false,
-        },
-      ]);
+      expect(result).toEqual([{ id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' }]);
     });
 
     it('falls back to normalized ID when displayName is missing', () => {
@@ -294,7 +240,7 @@ describe('modelDiscovery', () => {
       expect(result[0].name).toBe('gemini-custom');
     });
 
-    it('filters audio-only IDs while preserving multimodal text and thinking metadata', () => {
+    it('filters audio-only IDs while preserving multimodal text models', () => {
       const raw = [
         {
           name: 'models/gemini-3.8-flash-tts',
@@ -311,7 +257,6 @@ describe('modelDiscovery', () => {
         {
           name: 'models/gemini-2.5-flash-vision',
           supportedGenerationMethods: ['generateContent'],
-          thinking: true,
         },
         {
           name: 'models/gemini-2.5-flash-image',
@@ -324,7 +269,6 @@ describe('modelDiscovery', () => {
         'gemini-2.5-flash-vision',
         'gemini-2.5-flash-image',
       ]);
-      expect(result[1].reasoning).toBe(true);
     });
   });
 
@@ -347,7 +291,7 @@ describe('modelDiscovery', () => {
       const raw = [
         {
           name: 'llama3.2:latest',
-          details: { family: 'llama', parameter_size: '3.2B' },
+          details: { family: 'llama' },
         },
         {
           name: 'nomic-embed-text:latest',
@@ -356,7 +300,6 @@ describe('modelDiscovery', () => {
       ];
       const result = filterOllamaModels(raw);
       expect(result.map((m) => m.id)).toEqual(['llama3.2:latest']);
-      expect(result[0].description).toBe('llama 3.2B');
     });
   });
 

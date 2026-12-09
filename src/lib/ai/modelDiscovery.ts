@@ -83,16 +83,12 @@ const NON_TEXT_ID_PATTERNS = [
 export interface OpenRouterRawModel {
   id: string;
   name?: string;
-  description?: string;
-  context_length?: number;
   architecture?: {
     modality?: unknown;
     output_modalities?: unknown;
     instruct_type?: string | null;
   };
   endpoints?: unknown;
-  supported_parameters?: unknown;
-  reasoning?: unknown;
 }
 
 /**
@@ -130,48 +126,10 @@ export function filterOpenRouterModels(raw: OpenRouterRawModel[]): DiscoveredMod
       continue;
     }
 
-    const supportedParameters = item.supported_parameters;
-    const normalizedSupportedParameters =
-      Array.isArray(supportedParameters) &&
-      supportedParameters.every((value) => typeof value === 'string')
-        ? supportedParameters
-        : undefined;
-
-    const rawReasoning = item.reasoning;
-    const reasoningObject =
-      rawReasoning && typeof rawReasoning === 'object' && !Array.isArray(rawReasoning)
-        ? (rawReasoning as Record<string, unknown>)
-        : undefined;
-    const reasoningPolicy: NonNullable<DiscoveredModel['reasoningPolicy']> = {};
-    if (typeof reasoningObject?.mandatory === 'boolean') {
-      reasoningPolicy.mandatory = reasoningObject.mandatory;
-    }
-    if (typeof reasoningObject?.default_enabled === 'boolean') {
-      reasoningPolicy.defaultEnabled = reasoningObject.default_enabled;
-    }
-    if (
-      Array.isArray(reasoningObject?.supported_efforts) &&
-      reasoningObject.supported_efforts.every((value) => typeof value === 'string')
-    ) {
-      reasoningPolicy.supportedEfforts = reasoningObject.supported_efforts;
-    }
-    if (typeof reasoningObject?.default_effort === 'string') {
-      reasoningPolicy.defaultEffort = reasoningObject.default_effort;
-    }
-    const hasReasoningPolicy = Object.keys(reasoningPolicy).length > 0;
-
     seen.add(id);
     models.push({
       id,
       name: item.name?.trim() || id,
-      description: item.description?.trim(),
-      contextLength: item.context_length,
-      reasoning:
-        normalizedSupportedParameters?.includes('reasoning') === true ||
-        rawReasoning === true ||
-        hasReasoningPolicy,
-      supportedParameters: normalizedSupportedParameters,
-      reasoningPolicy: hasReasoningPolicy ? reasoningPolicy : undefined,
     });
   }
 
@@ -181,10 +139,7 @@ export function filterOpenRouterModels(raw: OpenRouterRawModel[]): DiscoveredMod
 export interface GeminiRawModel {
   name: string;
   displayName?: string;
-  description?: string;
-  inputTokenLimit?: number;
   supportedGenerationMethods?: string[];
-  thinking?: unknown;
 }
 
 /**
@@ -211,9 +166,6 @@ export function filterGeminiModels(raw: GeminiRawModel[]): DiscoveredModel[] {
     models.push({
       id: normalizedId,
       name: item.displayName?.trim() || normalizedId,
-      description: item.description?.trim(),
-      contextLength: item.inputTokenLimit,
-      reasoning: item.thinking === true,
     });
   }
 
@@ -223,7 +175,6 @@ export function filterGeminiModels(raw: GeminiRawModel[]): DiscoveredModel[] {
 export interface OpenAICompatibleRawModel {
   id: string;
   name?: string;
-  description?: string;
 }
 
 /**
@@ -248,8 +199,6 @@ export function filterOpenAICompatibleModels(
     models.push({
       id,
       name: item.name?.trim() || id,
-      description: item.description?.trim(),
-      reasoning: false,
     });
   }
 
@@ -261,7 +210,6 @@ export interface OllamaRawModel {
   model?: string;
   details?: {
     family?: string;
-    parameter_size?: string;
   };
 }
 
@@ -285,16 +233,7 @@ export function filterOllamaModels(raw: OllamaRawModel[]): DiscoveredModel[] {
     }
 
     seen.add(id);
-    const detailDesc = [item.details?.family, item.details?.parameter_size]
-      .filter(Boolean)
-      .join(' ');
-
-    models.push({
-      id,
-      name: id,
-      description: detailDesc || undefined,
-      reasoning: false,
-    });
+    models.push({ id, name: id });
   }
 
   return models;
