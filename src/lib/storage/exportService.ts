@@ -25,6 +25,38 @@ import { getTimestamp } from '../utils';
 const CURRENT_VERSION = '1.0.0';
 const COMPATIBLE_VERSIONS = ['1.0.0'];
 
+// The collections each store reads back. A wrong shape here can replace good
+// data without throwing, so it has to be refused before any write.
+const SECTION_COLLECTIONS: Record<string, { maps?: string[]; lists?: string[] }> = {
+  worldState: { maps: ['worlds', 'entities', 'worldStates'] },
+  characterState: { maps: ['characters', 'entities'] },
+  sessionState: {
+    maps: ['savedSessions', 'sessionLifecycle'],
+    lists: ['playerChoices'],
+  },
+  journalState: { maps: ['entries', 'sessionEntries'] },
+  narrativeState: {
+    maps: [
+      'segments',
+      'sessionSegments',
+      'decisions',
+      'sessionDecisions',
+      'endedSessions',
+    ],
+  },
+  inventoryState: { maps: ['items', 'entities', 'characterInventories'] },
+  loreState: {
+    maps: ['facts', 'entities', 'factHistory', 'loreUsage'],
+    lists: ['mergeAuditLog', 'loreUsageEvents'],
+  },
+  goalState: {
+    maps: ['goals', 'entities', 'sessionGoals'],
+    lists: ['activeGoalIds'],
+  },
+  worldThreadState: { maps: ['threads', 'entities', 'sessionThreads'] },
+  npcState: { maps: ['npcs', 'entities', 'worldNpcs'] },
+};
+
 interface GameStateExport {
   version: string;
   exportedAt: string;
@@ -140,7 +172,17 @@ function repairImportedWorlds(gameState: unknown): void {
   }
 }
 
+/** Returns a function that puts the store back as it is now, saved copy included. */
+function snapshotStore<T>(store: {
+  getState: () => T;
+  setState: (state: T, replace: true) => void;
+}): () => void {
+  const state = store.getState();
+  return () => store.setState(state, true);
+}
+
 async function importGameState(gameState: unknown): Promise<ImportResult> {
+  let restoreStores: Array<() => void> = [];
   try {
     repairImportedWorlds(gameState);
     const validationResult = validateGameState(gameState);
@@ -150,6 +192,19 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
     }
 
     const validatedGameState = gameState as GameStateExport;
+
+    restoreStores = [
+      snapshotStore(useWorldStore),
+      snapshotStore(useCharacterStore),
+      snapshotStore(useSessionStore),
+      snapshotStore(useJournalStore),
+      snapshotStore(useNarrativeStore),
+      snapshotStore(useInventoryStore),
+      snapshotStore(useLoreStore),
+      snapshotStore(useGoalStore),
+      snapshotStore(useWorldThreadStore),
+      snapshotStore(useNPCStore),
+    ];
 
     if (validatedGameState.worldState) {
       const incomingState = validatedGameState.worldState as Partial<WorldStore> &
@@ -231,6 +286,7 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
 
     return { success: true, message: 'Game state imported successfully' };
   } catch {
+    restoreStores.forEach((restore) => restore());
     return { success: false, error: 'Failed to import game state' };
   }
 }
@@ -267,6 +323,32 @@ function validateGameState(gameState: unknown): { valid: boolean; error?: string
   const requiredFields = ['worldState', 'characterState', 'sessionState'];
   for (const field of requiredFields) {
     if (!state[field]) {
+      return { valid: false, error: 'Invalid game state format' };
+    }
+  }
+
+  for (const [name, { maps = [], lists = [] }] of Object.entries(
+    SECTION_COLLECTIONS
+  )) {
+    const section = state[name];
+    // Older backups leave out later sections and fields.
+    if (section === undefined || section === null) continue;
+
+    const isValidSection =
+      isRecord(section) &&
+      maps.every((field) => {
+        const map = section[field];
+        return (
+          map === undefined ||
+          (isRecord(map) && Object.values(map).every((entry) => entry !== null))
+        );
+      }) &&
+      lists.every(
+        (field) =>
+          section[field] === undefined || Array.isArray(section[field])
+      );
+
+    if (!isValidSection) {
       return { valid: false, error: 'Invalid game state format' };
     }
   }
