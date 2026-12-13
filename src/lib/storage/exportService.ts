@@ -25,6 +25,38 @@ import { getTimestamp } from '../utils';
 const CURRENT_VERSION = '1.0.0';
 const COMPATIBLE_VERSIONS = ['1.0.0'];
 
+// The collections each store reads back. A wrong shape here can throw mid-import
+// (stores are written one at a time with no rollback) or replace good data.
+const SECTION_COLLECTIONS: Record<string, { maps?: string[]; lists?: string[] }> = {
+  worldState: { maps: ['worlds', 'entities', 'worldStates'] },
+  characterState: { maps: ['characters', 'entities'] },
+  sessionState: {
+    maps: ['savedSessions', 'sessionLifecycle'],
+    lists: ['playerChoices'],
+  },
+  journalState: { maps: ['entries', 'sessionEntries'] },
+  narrativeState: {
+    maps: [
+      'segments',
+      'sessionSegments',
+      'decisions',
+      'sessionDecisions',
+      'endedSessions',
+    ],
+  },
+  inventoryState: { maps: ['items', 'entities', 'characterInventories'] },
+  loreState: {
+    maps: ['facts', 'entities', 'factHistory', 'loreUsage'],
+    lists: ['mergeAuditLog', 'loreUsageEvents'],
+  },
+  goalState: {
+    maps: ['goals', 'entities', 'sessionGoals'],
+    lists: ['activeGoalIds'],
+  },
+  worldThreadState: { maps: ['threads', 'entities', 'sessionThreads'] },
+  npcState: { maps: ['npcs', 'entities', 'worldNpcs'] },
+};
+
 interface GameStateExport {
   version: string;
   exportedAt: string;
@@ -267,6 +299,32 @@ function validateGameState(gameState: unknown): { valid: boolean; error?: string
   const requiredFields = ['worldState', 'characterState', 'sessionState'];
   for (const field of requiredFields) {
     if (!state[field]) {
+      return { valid: false, error: 'Invalid game state format' };
+    }
+  }
+
+  for (const [name, { maps = [], lists = [] }] of Object.entries(
+    SECTION_COLLECTIONS
+  )) {
+    const section = state[name];
+    // Older backups leave out later sections and fields.
+    if (section === undefined || section === null) continue;
+
+    const isValidSection =
+      isRecord(section) &&
+      maps.every((field) => {
+        const map = section[field];
+        return (
+          map === undefined ||
+          (isRecord(map) && Object.values(map).every((entry) => entry !== null))
+        );
+      }) &&
+      lists.every(
+        (field) =>
+          section[field] === undefined || Array.isArray(section[field])
+      );
+
+    if (!isValidSection) {
       return { valid: false, error: 'Invalid game state format' };
     }
   }

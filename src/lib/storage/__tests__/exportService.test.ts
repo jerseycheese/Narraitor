@@ -85,6 +85,30 @@ describe('exportService full-state coverage', () => {
     expect(useInventoryStore.getState().imageGenerationErrors).toBeInstanceOf(Map);
   });
 
+  it.each([
+    ['a null map', { segments: null }],
+    ['a null entry', { segments: { s1: null } }],
+    ['a list where a map belongs', { segments: [] }],
+    ['text where the section belongs', 'broken'],
+  ])('refuses a backup with %s and leaves current data alone', async (_label, narrativeState) => {
+    useInventoryStore.setState({ items: { keep: { id: 'keep' } } } as any);
+    const payload = {
+      version: '1.0.0',
+      exportedAt: '2026-01-01T00:00:00.000Z',
+      worldState: {},
+      characterState: {},
+      sessionState: {},
+      narrativeState,
+      inventoryState: { items: { i9: { id: 'i9' } } },
+    };
+    const fakeFile = { text: async () => JSON.stringify(payload) } as unknown as File;
+
+    const res = await importFromFile(fakeFile);
+
+    expect(res).toEqual({ success: false, error: 'Invalid game state format' });
+    expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
+  });
+
   it('restores a backup whose world was saved with a cleared or zero setting', async () => {
     const world = {
       id: 'w1',
