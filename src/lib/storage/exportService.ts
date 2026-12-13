@@ -25,8 +25,8 @@ import { getTimestamp } from '../utils';
 const CURRENT_VERSION = '1.0.0';
 const COMPATIBLE_VERSIONS = ['1.0.0'];
 
-// The collections each store reads back. A wrong shape here can throw mid-import
-// (stores are written one at a time with no rollback) or replace good data.
+// The collections each store reads back. A wrong shape here can replace good
+// data without throwing, so it has to be refused before any write.
 const SECTION_COLLECTIONS: Record<string, { maps?: string[]; lists?: string[] }> = {
   worldState: { maps: ['worlds', 'entities', 'worldStates'] },
   characterState: { maps: ['characters', 'entities'] },
@@ -172,7 +172,17 @@ function repairImportedWorlds(gameState: unknown): void {
   }
 }
 
+/** Returns a function that puts the store back as it is now, saved copy included. */
+function snapshotStore<T>(store: {
+  getState: () => T;
+  setState: (state: T, replace: true) => void;
+}): () => void {
+  const state = store.getState();
+  return () => store.setState(state, true);
+}
+
 async function importGameState(gameState: unknown): Promise<ImportResult> {
+  let restoreStores: Array<() => void> = [];
   try {
     repairImportedWorlds(gameState);
     const validationResult = validateGameState(gameState);
@@ -182,6 +192,19 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
     }
 
     const validatedGameState = gameState as GameStateExport;
+
+    restoreStores = [
+      snapshotStore(useWorldStore),
+      snapshotStore(useCharacterStore),
+      snapshotStore(useSessionStore),
+      snapshotStore(useJournalStore),
+      snapshotStore(useNarrativeStore),
+      snapshotStore(useInventoryStore),
+      snapshotStore(useLoreStore),
+      snapshotStore(useGoalStore),
+      snapshotStore(useWorldThreadStore),
+      snapshotStore(useNPCStore),
+    ];
 
     if (validatedGameState.worldState) {
       const incomingState = validatedGameState.worldState as Partial<WorldStore> &
@@ -263,6 +286,7 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
 
     return { success: true, message: 'Game state imported successfully' };
   } catch {
+    restoreStores.forEach((restore) => restore());
     return { success: false, error: 'Failed to import game state' };
   }
 }

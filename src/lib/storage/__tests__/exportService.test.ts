@@ -11,6 +11,9 @@ import { useLoreStore } from '../../../state/loreStore';
 import { useGoalStore } from '../../../state/goalStore';
 import { useNPCStore } from '../../../state/npcStore';
 import { useWorldStore } from '../../../state/worldStore';
+import { useJournalStore } from '../../../state/journalStore';
+import { useNarrativeStore } from '../../../state/narrativeStore';
+import { getResilientStorage } from '../../../state/persistence';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -107,6 +110,34 @@ describe('exportService full-state coverage', () => {
 
     expect(res).toEqual({ success: false, error: 'Invalid game state format' });
     expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
+  });
+
+  it('rolls every store back, on screen and on disk, when a write throws', async () => {
+    useJournalStore.setState({ entries: { keep: { id: 'keep' } } } as any);
+    useNarrativeStore.setState({ segments: {} });
+    const payload = {
+      version: '1.0.0',
+      exportedAt: '2026-01-01T00:00:00.000Z',
+      worldState: {},
+      characterState: {},
+      sessionState: {},
+      journalState: { entries: { i9: { id: 'i9' } } },
+      // Passes the shape check, then throws while the narrative store saves it.
+      narrativeState: {
+        segments: { s1: { metadata: { debugInfo: { recentDecisions: 'x' } } } },
+      },
+    };
+    const fakeFile = { text: async () => JSON.stringify(payload) } as unknown as File;
+
+    const res = await importFromFile(fakeFile);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(res).toEqual({ success: false, error: 'Failed to import game state' });
+    expect(Object.keys(useJournalStore.getState().entries)).toEqual(['keep']);
+    expect(useNarrativeStore.getState().segments).toEqual({});
+    const storage = await getResilientStorage();
+    const saved = JSON.parse((await storage.getItem('narraitor-journal-store'))!);
+    expect(Object.keys(saved.state.entries)).toEqual(['keep']);
   });
 
   it('restores a backup whose world was saved with a cleared or zero setting', async () => {
