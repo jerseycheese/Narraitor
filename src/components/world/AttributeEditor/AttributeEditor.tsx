@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { WorldAttribute, WorldSkill } from '@/types/world.types';
 import { EntityID } from '@/types/common.types';
 import { generateUniqueId } from '@/lib/utils/generateId';
+import { repairWorldAttribute } from '@/lib/utils/typeGuards/worldGuards';
 import DeleteConfirmationDialog from '@/components/DeleteConfirmationDialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -106,18 +107,20 @@ export function AttributeEditor({
       return;
     }
 
-    const minVal = formData.minValue ?? 1;
-    const maxVal = formData.maxValue ?? 10;
-    
-    const attribute: WorldAttribute = {
+    const existing =
+      mode === 'edit' ? existingAttributes.find(attr => attr.id === attributeId) : undefined;
+
+    // The form has no starting value or category field, so carry the stored ones
+    // over. The repair keeps the starting value inside the limits.
+    const attribute: WorldAttribute = repairWorldAttribute({
+      ...existing,
       id: mode === 'edit' && attributeId ? attributeId : generateUniqueId('attr'),
       worldId: worldId,
       name: formData.name?.trim() || '',
       description: formData.description?.trim() || '',
-      minValue: minVal,
-      maxValue: maxVal,
-      baseValue: Math.floor((minVal + maxVal) / 2),
-    };
+      minValue: formData.minValue ?? 1,
+      maxValue: formData.maxValue ?? 10,
+    });
 
     onSave(attribute);
   };
