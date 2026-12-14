@@ -20,10 +20,19 @@ import {
   repairWorldSkill,
   validateWorld,
 } from '@/lib/utils/typeGuards';
+import { playerDecisionTracker } from '@/lib/ai/playerDecisionTracker';
+import {
+  getStorageStatus,
+  settleStorageWrites,
+} from '../../state/persistence';
+import { StorageStatus } from './resilientStorage';
 import { getTimestamp } from '../utils';
+import type { PlayerDecision } from '@/types/personalization.types';
 
 const CURRENT_VERSION = '1.0.0';
 const COMPATIBLE_VERSIONS = ['1.0.0'];
+const STALE_TAB_ERROR =
+  'Nothing was imported because another tab has newer changes. Reload this page, then import again.';
 
 // The collections each store reads back. A wrong shape here can replace good
 // data without throwing, so it has to be refused before any write.
@@ -70,6 +79,8 @@ interface GameStateExport {
   goalState?: unknown;
   worldThreadState?: unknown;
   npcState?: unknown;
+  /** The choice history the narrator reads, kept outside the stores. */
+  playerDecisions?: PlayerDecision[];
 }
 
 interface ExportResult {
@@ -109,6 +120,7 @@ export async function exportGameState(): Promise<ExportResult> {
       goalState: useGoalStore.getState(),
       worldThreadState: useWorldThreadStore.getState(),
       npcState: useNPCStore.getState(),
+      playerDecisions: playerDecisionTracker.getAllDecisions(),
     };
 
     return { success: true, data: gameState };
@@ -192,6 +204,11 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
     }
 
     const validatedGameState = gameState as GameStateExport;
+
+    // A tab that has stopped saving would only change what it shows.
+    if (getStorageStatus() === StorageStatus.STALE) {
+      return { success: false, error: STALE_TAB_ERROR };
+    }
 
     restoreStores = [
       snapshotStore(useWorldStore),
@@ -284,6 +301,25 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
       useNPCStore.setState(validatedGameState.npcState);
     }
 
+    // The tab may only learn another one saved first when these writes run.
+    if ((await settleStorageWrites()) === StorageStatus.STALE) {
+      restoreStores.forEach((restore) => restore());
+      return { success: false, error: STALE_TAB_ERROR };
+    }
+
+    // Saved last, because localStorage has no stale-tab check of its own.
+    // Older backups leave it out.
+    const { playerDecisions } = validatedGameState;
+    if (
+      playerDecisions &&
+      !playerDecisionTracker.replaceDecisions(playerDecisions)
+    ) {
+      return {
+        success: false,
+        error: "Imported everything except your choice history, which this browser couldn't save.",
+      };
+    }
+
     return { success: true, message: 'Game state imported successfully' };
   } catch {
     restoreStores.forEach((restore) => restore());
@@ -351,6 +387,14 @@ function validateGameState(gameState: unknown): { valid: boolean; error?: string
     if (!isValidSection) {
       return { valid: false, error: 'Invalid game state format' };
     }
+  }
+
+  const { playerDecisions } = state;
+  if (
+    playerDecisions !== undefined &&
+    !(Array.isArray(playerDecisions) && playerDecisions.every(isRecord))
+  ) {
+    return { valid: false, error: 'Invalid game state format' };
   }
 
   if (state.worldState && typeof state.worldState === 'object') {

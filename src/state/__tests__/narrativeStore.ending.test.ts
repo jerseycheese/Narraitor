@@ -10,6 +10,7 @@ import type {
 } from '../../types/narrative.types';
 import type { JournalEntry } from '../../types/journal.types';
 import type { StoreCharacter } from '../characterStore.types';
+import { cleanupSessionData } from '@/lib/utils/sessionCleanup';
 import { getTimestamp } from '@/lib/utils/timestamp';
 import { createMockWorld } from '@/lib/test-utils/testDataFactory';
 
@@ -347,6 +348,34 @@ describe('narrativeStore - Ending functionality', () => {
         method: 'POST',
         body: expect.stringContaining('triumphant')
       }));
+    });
+  });
+
+  describe('an ending that finishes after its story was deleted', () => {
+    it.each([true, false])('is dropped (request succeeds: %s)', async (ok) => {
+      let finish = () => {};
+      (global.fetch as jest.Mock).mockReturnValue(
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              ok,
+              json: async () => ({ data: createMockGenerationResult() }),
+              text: async () => 'failed',
+            });
+        })
+      );
+
+      const pending = useNarrativeStore
+        .getState()
+        .generateEnding('story-complete', defaultEndingContext);
+      await cleanupSessionData(defaultEndingContext.sessionId);
+      finish();
+      await pending;
+
+      const state = useNarrativeStore.getState();
+      expect(state.currentEnding).toBeNull();
+      expect(state.isGeneratingEnding).toBe(false);
+      expect(state.isSessionEnded(defaultEndingContext.sessionId)).toBe(false);
     });
   });
 

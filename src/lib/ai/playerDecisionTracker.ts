@@ -266,6 +266,16 @@ export class PlayerDecisionTracker {
     this.saveDecisions();
   }
 
+  /**
+   * Swaps in the choice history from a backup.
+   * Returns false if the browser couldn't save it.
+   */
+  replaceDecisions(decisions: PlayerDecision[]): boolean {
+    this.decisions = [...decisions];
+    this.trimDecisions();
+    return this.saveDecisions();
+  }
+
   clearSessionDecisions(sessionId: EntityID): void {
     this.decisions = this.decisions.filter(decision => decision.sessionId !== sessionId);
     this.saveDecisions();
@@ -401,13 +411,15 @@ export class PlayerDecisionTracker {
   /**
    * Saves decisions to storage
    */
-  private saveDecisions(): void {
+  private saveDecisions(): boolean {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         localStorage.setItem(this.config.storageKey, JSON.stringify(this.decisions));
       }
+      return true;
     } catch (error) {
       logger.warn('Failed to save decisions:', error);
+      return false;
     }
   }
 }

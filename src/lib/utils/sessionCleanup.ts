@@ -14,24 +14,12 @@ import { useWorldThreadStore } from '@/state/worldThreadStore';
 import { useLoreStore } from '@/state/loreStore';
 import { useWorldStore } from '@/state/worldStore';
 import { playerDecisionTracker } from '@/lib/ai/playerDecisionTracker';
+import { markSessionDeleted, watchForSessionDeletion } from './sessionDeletion';
 
 import Logger from '@/lib/utils/logger';
 const logger = new Logger('SessionCleanup');
 
-const deletionCounts = new Map<string, number>();
-
-/**
- * Tells a running turn whether its story was deleted after this call. A turn
- * outlives the play screen, so it can finish after the player removed the story.
- * Held in memory: a reload ends the request too.
- *
- * @param sessionId - The session the turn writes to
- * @returns A check that is true once the session has been cleaned up
- */
-export function watchForSessionDeletion(sessionId: string): () => boolean {
-  const before = deletionCounts.get(sessionId);
-  return () => deletionCounts.get(sessionId) !== before;
-}
+export { watchForSessionDeletion };
 
 /**
  * Clean up all data associated with a session
@@ -63,7 +51,7 @@ export function watchForSessionDeletion(sessionId: string): () => boolean {
  * ```
  */
 export async function cleanupSessionData(sessionId: string): Promise<void> {
-  deletionCounts.set(sessionId, (deletionCounts.get(sessionId) ?? 0) + 1);
+  markSessionDeleted(sessionId);
 
   const errors: Error[] = [];
 
