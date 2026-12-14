@@ -144,45 +144,56 @@ export const settleStorageWrites = async (): Promise<StorageStatus | null> => {
  * (e.g. narrativeStore.persistence.ts) can use it; defaults to unknown for
  * the inline-options stores.
  */
-export const createIndexedDBStorage = <T = unknown>(): PersistStorage<T> => ({
-  getItem: async (name: string): Promise<{ state: T; version?: number } | null> => {
-    try {
-      const storage = await getResilientStorage();
-      const result = await storage.getItem(name);
+export const createIndexedDBStorage = <T = unknown>(): PersistStorage<T> => {
+  let isReading = false;
 
-      if (!result) return null;
-      // Parse the JSON string into a StorageValue object
-      return JSON.parse(result) as { state: T; version?: number };
-    } catch (error) {
-      logger.error('Failed to get item', error);
-      return null;
-    }
-  },
-  
-  setItem: (name: string, value: { state: T; version?: number }): Promise<void> => {
-    const write = (async () => {
+  return {
+    getItem: async (name: string): Promise<{ state: T; version?: number } | null> => {
+      isReading = true;
       try {
         const storage = await getResilientStorage();
-        // Convert the StorageValue object to a JSON string
-        await storage.setItem(name, JSON.stringify(value));
+        const result = await storage.getItem(name);
+
+        if (!result) return null;
+        // Parse the JSON string into a StorageValue object
+        return JSON.parse(result) as { state: T; version?: number };
       } catch (error) {
-        logger.error('Failed to set item', error);
+        logger.error('Failed to get item', error);
+        return null;
+      } finally {
+        isReading = false;
       }
-    })();
-    pendingWrites.add(write);
-    void write.then(() => pendingWrites.delete(write));
-    return write;
-  },
-  
-  removeItem: async (name: string): Promise<void> => {
-    try {
-      const storage = await getResilientStorage();
-      await storage.removeItem(name);
-    } catch (error) {
-      logger.error('Failed to remove item', error);
-    }
-  }
-});
+    },
+
+    setItem: (name: string, value: { state: T; version?: number }): Promise<void> => {
+      // Until the saved record has been read, the store only holds its
+      // defaults, and writing them would replace the player's data.
+      if (isReading) return Promise.resolve();
+
+      const write = (async () => {
+        try {
+          const storage = await getResilientStorage();
+          // Convert the StorageValue object to a JSON string
+          await storage.setItem(name, JSON.stringify(value));
+        } catch (error) {
+          logger.error('Failed to set item', error);
+        }
+      })();
+      pendingWrites.add(write);
+      void write.then(() => pendingWrites.delete(write));
+      return write;
+    },
+
+    removeItem: async (name: string): Promise<void> => {
+      try {
+        const storage = await getResilientStorage();
+        await storage.removeItem(name);
+      } catch (error) {
+        logger.error('Failed to remove item', error);
+      }
+    },
+  };
+};
 
 /**
  * Builds a `migrate` that keeps whatever was in storage, falling back to
