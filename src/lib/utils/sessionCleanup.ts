@@ -55,6 +55,16 @@ export async function cleanupSessionData(sessionId: string): Promise<void> {
 
   const errors: Error[] = [];
 
+  // Deleting the live story has to end it first: its choice text sits in the
+  // session store, which is saved and backed up. Ending writes a journal entry
+  // and a saved session, both removed below.
+  try {
+    const sessionStore = useSessionStore.getState();
+    if (sessionStore.id === sessionId) await sessionStore.endSession();
+  } catch (error) {
+    errors.push(error instanceof Error ? error : new Error(String(error)));
+  }
+
   // Cleanup order is important for data integrity:
   // 1. Narrative data (segments and decisions)
   // 2. Journal entries, goals and world threads
@@ -177,10 +187,6 @@ export async function cleanupCharacterSessions(characterId: string): Promise<voi
   });
   if (activeSessionId && activeCharacterId === characterId) {
     sessionIds.add(activeSessionId);
-    // End it first so the live fields (and their persisted choice text) reset
-    // and the crash-recovery marker goes; the cleanup below then removes what
-    // ending it saved.
-    await useSessionStore.getState().endSession();
   }
 
   await Promise.all(Array.from(sessionIds, (sessionId) => cleanupSessionData(sessionId)));
