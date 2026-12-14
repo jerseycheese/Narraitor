@@ -395,3 +395,51 @@ describe('EndingScreen - Action hierarchy (#2083)', () => {
     expect(backToWorldsBtn).toHaveClass('card-action-variant-secondary');
   });
 });
+
+describe('EndingScreen - New Story confirm step', () => {
+  const clearSessionSegments = jest.fn();
+  const clearSessionDecisions = jest.fn();
+  const clearEnding = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    setupStores([]);
+    useNarrativeStore.getState = jest.fn(() => ({
+      clearEnding,
+      clearSessionSegments,
+      clearSessionDecisions,
+    })) as unknown as typeof useNarrativeStore.getState;
+    useCharacterStore.getState = jest.fn(() => ({
+      setCurrentCharacter: jest.fn(),
+    })) as unknown as typeof useCharacterStore.getState;
+    useSessionStore.getState = jest.fn(() => ({
+      endSession: jest.fn(),
+    })) as unknown as typeof useSessionStore.getState;
+  });
+
+  const openConfirm = () => {
+    render(<EndingScreen />);
+    fireEvent.click(screen.getByRole('button', { name: /new story/i }));
+  };
+
+  it('asks before deleting anything, and Cancel keeps the story', () => {
+    openConfirm();
+
+    expect(screen.getByRole('dialog')).toHaveTextContent(/deleted/i);
+    fireEvent.click(screen.getByRole('button', { name: /keep this story/i }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(clearSessionSegments).not.toHaveBeenCalled();
+    expect(clearSessionDecisions).not.toHaveBeenCalled();
+    expect(clearEnding).not.toHaveBeenCalled();
+  });
+
+  it('deletes the story and starts a new one on confirm', async () => {
+    openConfirm();
+    fireEvent.click(screen.getByRole('button', { name: /delete and start/i }));
+
+    await waitFor(() => expect(clearEnding).toHaveBeenCalled());
+    expect(clearSessionSegments).toHaveBeenCalledWith('session-1');
+    expect(clearSessionDecisions).toHaveBeenCalledWith('session-1');
+  });
+});

@@ -24,6 +24,7 @@ import {
   CardActionGroup,
   type CardAction,
 } from '@/components/shared/cards/CardActionGroup';
+import { ConfirmationDialog } from '@/components/ConfirmationDialog/ConfirmationDialog';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { buildStoryFromCheckpoints } from '@/lib/narrative/storyCheckpointHelpers';
@@ -88,6 +89,8 @@ export function EndingScreen() {
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const generatedForEndingRef = useRef<string | null>(null);
+
+  const [isConfirmingNewStory, setIsConfirmingNewStory] = useState(false);
 
   // Initialize image from currentEnding if available
   useEffect(() => {
@@ -224,6 +227,29 @@ export function EndingScreen() {
     return `${minutes} minutes`;
   };
 
+  const startNewStory = async () => {
+    setIsConfirmingNewStory(false);
+
+    // Set the current character, end the session, clear the ending, then navigate to play
+    const { setCurrentCharacter } = useCharacterStore.getState();
+    const { clearEnding, clearSessionSegments, clearSessionDecisions } =
+      useNarrativeStore.getState();
+    const { endSession } = useSessionStore.getState();
+
+    // End the current session if it exists
+    if (currentEnding.sessionId) {
+      clearSessionSegments(currentEnding.sessionId);
+      clearSessionDecisions(currentEnding.sessionId);
+    }
+
+    // End the current session to save it
+    await endSession();
+
+    setCurrentCharacter(currentEnding.characterId);
+    clearEnding();
+    router.push(`/worlds/${currentEnding.worldId}/play?fresh=true`);
+  };
+
   // Navigation actions using shared CardAction format
   const navigationActions: CardAction[] = [
     {
@@ -236,26 +262,7 @@ export function EndingScreen() {
     {
       key: 'new-story',
       text: 'New Story',
-      onClick: async () => {
-        // Set the current character, end the session, clear the ending, then navigate to play
-        const { setCurrentCharacter } = useCharacterStore.getState();
-        const { clearEnding, clearSessionSegments, clearSessionDecisions } =
-          useNarrativeStore.getState();
-        const { endSession } = useSessionStore.getState();
-
-        // End the current session if it exists
-        if (currentEnding.sessionId) {
-          clearSessionSegments(currentEnding.sessionId);
-          clearSessionDecisions(currentEnding.sessionId);
-        }
-
-        // End the current session to save it
-        await endSession();
-
-        setCurrentCharacter(currentEnding.characterId);
-        clearEnding();
-        router.push(`/worlds/${currentEnding.worldId}/play?fresh=true`);
-      },
+      onClick: () => setIsConfirmingNewStory(true),
       variant: 'primary',
       flex: true,
       icon: <Play aria-hidden="true" />,
@@ -457,6 +464,17 @@ export function EndingScreen() {
           </SectionWrapper>
         </section>
       </div>
+
+      <ConfirmationDialog
+        isOpen={isConfirmingNewStory}
+        onClose={() => setIsConfirmingNewStory(false)}
+        onConfirm={startNewStory}
+        title="Start a new story?"
+        message="The finished story's text and choices will be deleted. This can't be undone."
+        variant="destructive"
+        confirmText="Delete and start new"
+        cancelText="Keep this story"
+      />
     </div>
   );
 }
