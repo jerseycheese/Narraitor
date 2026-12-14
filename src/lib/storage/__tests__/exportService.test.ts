@@ -13,7 +13,12 @@ import { useNPCStore } from '../../../state/npcStore';
 import { useWorldStore } from '../../../state/worldStore';
 import { useJournalStore } from '../../../state/journalStore';
 import { useNarrativeStore } from '../../../state/narrativeStore';
-import { getResilientStorage } from '../../../state/persistence';
+import {
+  getResilientStorage,
+  _setStorageStatusForTesting,
+} from '../../../state/persistence';
+import { playerDecisionTracker } from '../../ai/playerDecisionTracker';
+import { StorageStatus } from '../resilientStorage';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -208,4 +213,51 @@ describe('exportService full-state coverage', () => {
       expect.objectContaining({ description: '', difficulty: 'hard' })
     );
   });
+
+  it('keeps the choice history through an export and import', async () => {
+    playerDecisionTracker.recordDecision('Door?', 'Knock', 'neutral', 's1', 'w1');
+    const json = JSON.stringify((await exportGameState()).data);
+    playerDecisionTracker.clearDecisions();
+    localStorage.clear();
+
+    const res = await importFromFile({ text: async () => json } as unknown as File);
+
+    expect(res.success).toBe(true);
+    expect(playerDecisionTracker.getAllDecisions()).toEqual([
+      expect.objectContaining({ choiceText: 'Knock' }),
+    ]);
+    expect(localStorage.getItem('narraitor_player_decisions')).toContain('Knock');
+  });
+
+  it.each(['already stopped saving', 'finds out while importing'])(
+    'reports that nothing was imported when the tab %s',
+    async (when) => {
+      useInventoryStore.setState({ items: { keep: { id: 'keep' } } } as any);
+      playerDecisionTracker.clearDecisions();
+      const storage = await getResilientStorage();
+      const goStale = () => _setStorageStatusForTesting(StorageStatus.STALE);
+      const write = jest.spyOn(storage, 'setItem').mockImplementation(async () => goStale());
+      if (when === 'already stopped saving') goStale();
+      const payload = {
+        version: '1.0.0',
+        exportedAt: '2026-01-01T00:00:00.000Z',
+        worldState: {},
+        characterState: {},
+        sessionState: {},
+        inventoryState: { items: { i9: { id: 'i9' } } },
+        playerDecisions: [{ id: 'd1' }],
+      };
+
+      const res = await importFromFile({
+        text: async () => JSON.stringify(payload),
+      } as unknown as File);
+
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/another tab has newer changes/);
+      expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
+      expect(playerDecisionTracker.getAllDecisions()).toEqual([]);
+      write.mockRestore();
+      _setStorageStatusForTesting(null);
+    }
+  );
 });

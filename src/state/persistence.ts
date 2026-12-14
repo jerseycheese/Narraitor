@@ -125,6 +125,17 @@ export const getResilientStorage = async (): Promise<ResilientStorageMiddleware>
   return resilientStoragePromise;
 };
 
+const pendingWrites = new Set<Promise<void>>();
+
+/**
+ * Waits for the store writes started so far, then returns the storage status.
+ * Zustand doesn't wait for its own writes, so a refused one is only known after.
+ */
+export const settleStorageWrites = async (): Promise<StorageStatus | null> => {
+  await Promise.all(pendingWrites);
+  return getStorageStatus();
+};
+
 /**
  * Create resilient IndexedDB storage for Zustand persistence
  * @returns Persistence storage implementation compatible with Zustand
@@ -148,14 +159,19 @@ export const createIndexedDBStorage = <T = unknown>(): PersistStorage<T> => ({
     }
   },
   
-  setItem: async (name: string, value: { state: T; version?: number }): Promise<void> => {
-    try {
-      const storage = await getResilientStorage();
-      // Convert the StorageValue object to a JSON string
-      await storage.setItem(name, JSON.stringify(value));
-    } catch (error) {
-      logger.error('Failed to set item', error);
-    }
+  setItem: (name: string, value: { state: T; version?: number }): Promise<void> => {
+    const write = (async () => {
+      try {
+        const storage = await getResilientStorage();
+        // Convert the StorageValue object to a JSON string
+        await storage.setItem(name, JSON.stringify(value));
+      } catch (error) {
+        logger.error('Failed to set item', error);
+      }
+    })();
+    pendingWrites.add(write);
+    void write.then(() => pendingWrites.delete(write));
+    return write;
   },
   
   removeItem: async (name: string): Promise<void> => {

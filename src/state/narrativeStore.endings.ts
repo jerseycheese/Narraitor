@@ -13,6 +13,7 @@ import { useJournalStore } from './journalStore';
 import { useWorldThreadStore } from './worldThreadStore';
 import { trackFunnelStep } from '@/lib/analytics/trackFunnelStep';
 import { withoutWorldImage } from '@/lib/api/worldPayload';
+import { watchForSessionDeletion } from '@/lib/utils/sessionDeletion';
 import type { NarrativeStoreSet, NarrativeStoreGet } from './narrativeStore.types';
 
 const FALLBACK_ENDING_TONE: EndingTone = 'hopeful';
@@ -98,6 +99,7 @@ export const createNarrativeEndingActions = (
 ) => ({
   generateEnding: async (endingType: EndingType, params: EndingParams) => {
     set({ isGeneratingEnding: true, endingError: null });
+    const isStoryDeleted = watchForSessionDeletion(params.sessionId);
     let narrativeSegments: NarrativeSegment[] = [];
     let journalEntries: JournalEntry[] = [];
 
@@ -167,6 +169,11 @@ export const createNarrativeEndingActions = (
         throw new Error('Invalid ending payload from API');
       }
 
+      if (isStoryDeleted()) {
+        set({ isGeneratingEnding: false });
+        return;
+      }
+
       const endingId = generateUniqueId('ending');
       const now = new Date();
       const isoNow = now.toISOString();
@@ -200,6 +207,11 @@ export const createNarrativeEndingActions = (
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       logger.error('Failed to load ending', { error: errorMessage, endingType, params });
+
+      if (isStoryDeleted()) {
+        set({ isGeneratingEnding: false });
+        return;
+      }
 
       // Fallback: craft a local ending so the user still sees a conclusion
       if (narrativeSegments.length === 0) {
