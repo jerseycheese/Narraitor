@@ -124,6 +124,7 @@ describe('IndexedDBAdapter - Initialization', () => {
         if (mockTransaction.oncomplete) {
           mockTransaction.oncomplete();
         }
+        mockRequest.onsuccess?.({ target: { result: mockDB } } as unknown as Event);
       }, 0);
 
       return mockRequest;

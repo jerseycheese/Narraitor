@@ -85,17 +85,13 @@ export class IndexedDBAdapter {
         resolve();
       };
 
+      // The handle is only kept in onsuccess: until the upgrade commits, a
+      // read on it throws InvalidStateError.
       request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
         const db = (event.target as IDBOpenDBRequest).result;
-        this.db = db;
-        
+
         if (!db.objectStoreNames.contains(this.storeName)) {
           db.createObjectStore(this.storeName);
-        }
-
-        const transaction = (event.target as IDBOpenDBRequest).transaction;
-        if (transaction) {
-          transaction.oncomplete = () => resolve();
         }
       };
     });
