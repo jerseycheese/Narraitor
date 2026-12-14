@@ -13,6 +13,7 @@ import { EndingSuggestionBanner } from './EndingSuggestionBanner';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { GameSessionSkeleton } from './GameSessionSkeleton';
 import { useAutoSave } from '@/hooks/useAutoSave';
+import { useLiveStoryEnding } from '@/hooks/useLiveStoryEnding';
 import { useInventoryStore } from '@/state/inventoryStore';
 import { useRouter } from 'next/navigation';
 import { SaveIndicator } from '@/components/ui/SaveIndicator';
@@ -139,10 +140,10 @@ const ActiveGameSession: React.FC<ActiveGameSessionProps> = ({
   // Get narrative store for ending functionality. Scope to just the ending
   // slice (via useShallow) so the game shell doesn't re-render on every
   // narrative-store write — segments stream in continuously during play.
-  const { currentEnding, isGeneratingEnding, generateEnding, isSessionEnded } =
+  const currentEnding = useLiveStoryEnding();
+  const { isGeneratingEnding, generateEnding, isSessionEnded } =
     useNarrativeStore(
       useShallow((state) => ({
-        currentEnding: state.currentEnding,
         isGeneratingEnding: state.isGeneratingEnding,
         generateEnding: state.generateEnding,
         isSessionEnded: state.isSessionEnded,
