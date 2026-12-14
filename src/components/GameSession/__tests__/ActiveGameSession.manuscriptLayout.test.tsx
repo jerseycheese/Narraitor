@@ -107,7 +107,7 @@ describe('ActiveGameSession Manuscript Layout', () => {
     (useNarrativeStore as unknown as { subscribe: jest.Mock }).subscribe = jest.fn(() => jest.fn());
 
     (useSessionStore as unknown as jest.Mock).mockImplementation((selector) =>
-      selector({ characterId: mockCharacterId, shouldShowTutorialPhase: () => false })
+      selector({ id: mockSessionId, characterId: mockCharacterId, shouldShowTutorialPhase: () => false })
     );
 
     (useCharacterStore as unknown as jest.Mock).mockImplementation((selector) =>
@@ -731,7 +731,7 @@ describe('ActiveGameSession Manuscript Layout', () => {
 
       // 5. Once currentEnding is set, EndingScreen is shown
       isGeneratingEnding = false;
-      currentEnding = { id: 'ending-1', title: 'The Fall' };
+      currentEnding = { id: 'ending-1', sessionId: mockSessionId, worldId: mockWorldId, title: 'The Fall' };
       rerender(
         <ActiveGameSession
           worldId={mockWorldId}

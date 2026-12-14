@@ -43,7 +43,7 @@ export default function PlayPage() {
   const worldName = useWorldStore((state) => state.worlds[worldId]?.name);
   // ActiveGameSession swaps to the ending screen off this same hook, so the
   // page heading stays in sync with it.
-  const shownEnding = useLiveStoryEnding();
+  const shownEnding = useLiveStoryEnding(worldId);
   const currentEnding = useNarrativeStore((state) => state.currentEnding);
 
   // Check if this should be a fresh session (from "Start New Session" button)

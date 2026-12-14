@@ -140,7 +140,7 @@ const ActiveGameSession: React.FC<ActiveGameSessionProps> = ({
   // Get narrative store for ending functionality. Scope to just the ending
   // slice (via useShallow) so the game shell doesn't re-render on every
   // narrative-store write — segments stream in continuously during play.
-  const currentEnding = useLiveStoryEnding();
+  const currentEnding = useLiveStoryEnding(worldId);
   const { isGeneratingEnding, generateEnding, isSessionEnded } =
     useNarrativeStore(
       useShallow((state) => ({

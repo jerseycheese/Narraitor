@@ -4,6 +4,7 @@ import PlayPage from '../page';
 import { notFound, useParams } from 'next/navigation';
 import { useWorldStore } from '@/state/worldStore';
 import { useNarrativeStore } from '@/state/narrativeStore';
+import { useSessionStore } from '@/state/sessionStore';
 import type { World } from '@/types/world.types';
 import type { StoryEnding } from '@/types/narrative.types';
 
@@ -120,6 +121,7 @@ describe('Play Page', () => {
       // re-render a mounted page outside act().
       cleanup();
       useNarrativeStore.setState({ currentEnding: null });
+      useSessionStore.setState({ id: null });
       (useWorldStore as unknown as { __resetMocks: () => void }).__resetMocks();
     });
 
@@ -139,8 +141,10 @@ describe('Play Page', () => {
     });
 
     test('h1 switches to Story Complete when an ending is active', () => {
+      (useParams as jest.Mock).mockReturnValue({ id: 'world-1' });
+      useSessionStore.setState({ id: 'session-1' });
       useNarrativeStore.setState({
-        currentEnding: { id: 'ending-1' } as StoryEnding,
+        currentEnding: { id: 'ending-1', sessionId: 'session-1', worldId: 'world-1' } as StoryEnding,
       });
 
       render(<PlayPage />);
