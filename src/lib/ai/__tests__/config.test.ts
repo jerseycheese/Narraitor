@@ -20,7 +20,7 @@ describe('getDefaultConfig', () => {
       thinkingLevel: 'MINIMAL',
     });
     expect(getDefaultConfig('key', 'gemini-2.5-pro').generationConfig.thinkingConfig).toEqual({
-      thinkingBudget: 0,
+      thinkingBudget: 128,
     });
   });
 });

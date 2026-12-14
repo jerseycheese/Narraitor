@@ -295,6 +295,62 @@ describe('AttributeEditor', () => {
     });
   });
 
+  describe('Starting value', () => {
+    const saveEdit = (attribute: WorldAttribute, maxValue?: string) => {
+      render(
+        <AttributeEditor
+          worldId={mockWorldId}
+          mode="edit"
+          attributeId={mockAttributeId}
+          onSave={mockOnSave}
+          onCancel={mockOnCancel}
+          existingAttributes={[attribute]}
+        />
+      );
+      if (maxValue) {
+        fireEvent.change(screen.getByLabelText(/maximum value/i), {
+          target: { value: maxValue },
+        });
+      }
+      fireEvent.click(screen.getByText(/save changes/i));
+      return mockOnSave.mock.calls[0][0] as WorldAttribute;
+    };
+
+    it('keeps the starting value and category on edit', () => {
+      const saved = saveEdit({ ...mockAttribute, baseValue: 8, category: 'Physical' });
+
+      expect(saved.baseValue).toBe(8);
+      expect(saved.category).toBe('Physical');
+    });
+
+    it('pulls the starting value inside narrowed limits', () => {
+      expect(saveEdit({ ...mockAttribute, baseValue: 8 }, '6').baseValue).toBe(6);
+    });
+
+    it('never saves a starting value below a decimal minimum', () => {
+      render(
+        <AttributeEditor
+          worldId={mockWorldId}
+          mode="create"
+          onSave={mockOnSave}
+          onCancel={mockOnCancel}
+        />
+      );
+      fireEvent.change(screen.getByLabelText(/attribute name/i), {
+        target: { value: 'Luck' },
+      });
+      fireEvent.change(screen.getByLabelText(/minimum value/i), {
+        target: { value: '1.2' },
+      });
+      fireEvent.change(screen.getByLabelText(/maximum value/i), {
+        target: { value: '1.8' },
+      });
+      fireEvent.click(screen.getByText(/create attribute/i));
+
+      expect(mockOnSave.mock.calls[0][0].baseValue).toBe(1.2);
+    });
+  });
+
   describe('Common Functionality', () => {
     it('calls onCancel when cancel button is clicked', () => {
       render(
