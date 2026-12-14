@@ -43,6 +43,7 @@ export class ResilientStorageMiddleware {
   private adapter: IndexedDBAdapter | null = null;
   private memoryStorage: Map<string, string> = new Map();
   private isStale = false;
+  private pendingMutation: Promise<void> = Promise.resolve();
   private readonly onStatusChange: (status: StorageStatus, notice?: StorageFallbackNotice | null) => void;
 
   constructor(config: ResilientStorageConfig = {}) {
@@ -89,6 +90,7 @@ export class ResilientStorageMiddleware {
    * Get item from storage (IndexedDB or memory fallback)
    */
   async getItem(key: string): Promise<string | null> {
+    await this.pendingMutation;
     // Try IndexedDB first
     if (this.adapter) {
       try {
@@ -109,15 +111,34 @@ export class ResilientStorageMiddleware {
   /**
    * Set item in storage (IndexedDB or memory fallback)
    */
-  async setItem(key: string, value: string): Promise<void> {
+  setItem(key: string, value: string): Promise<void> {
+    return this.enqueueMutation(() => this.writeItem(key, value));
+  }
+
+  private enqueueMutation(operation: () => Promise<void>): Promise<void> {
+    // A retry must finish before any later save or removal can take effect.
+    const result = this.pendingMutation.then(operation);
+    this.pendingMutation = result.catch(() => {});
+    return result;
+  }
+
+  private async writeItem(key: string, value: string): Promise<void> {
     // Nothing is saved after the first refusal: records that went through alone
     // could point at things that were never saved.
     if (this.isStale) return;
 
     // Try IndexedDB first
-    if (this.adapter) {
+    const adapter = this.adapter;
+    if (adapter) {
       try {
-        await this.adapter.setItem(key, value);
+        try {
+          await adapter.setItem(key, value);
+        } catch (error) {
+          // An aborted transaction did not commit. Retry once through the same
+          // adapter so the cross-tab stale-write check still runs.
+          if ((error as Error | null)?.name !== 'AbortError') throw error;
+          await adapter.setItem(key, value);
+        }
         // Also save to memory as backup
         this.memoryStorage.set(key, value);
         return;
@@ -152,17 +173,19 @@ export class ResilientStorageMiddleware {
   /**
    * Remove item from storage
    */
-  async removeItem(key: string): Promise<void> {
-    if (this.isStale) return;
+  removeItem(key: string): Promise<void> {
+    return this.enqueueMutation(async () => {
+      if (this.isStale) return;
 
-    if (this.adapter) {
-      try {
-        await this.adapter.removeItem(key);
-      } catch {
-        // Silently fail - not critical
+      if (this.adapter) {
+        try {
+          await this.adapter.removeItem(key);
+        } catch {
+          // Silently fail - not critical
+        }
       }
-    }
-    this.memoryStorage.delete(key);
+      this.memoryStorage.delete(key);
+    });
   }
 
   /**

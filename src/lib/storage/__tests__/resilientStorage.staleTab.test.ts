@@ -14,8 +14,8 @@ interface Transaction {
   commit: () => void;
 }
 const transactions: Transaction[] = [];
-// Makes the next transaction that writes abort at commit, like a full disk.
-let abortNextWrite = false;
+// Makes the next transaction that writes abort at commit.
+let nextWriteError: DOMException | undefined;
 
 function drain() {
   const task = transactions[0].tasks.shift();
@@ -33,11 +33,11 @@ function transaction() {
     error?: DOMException;
   } = {};
   const commit = () => {
-    if (!before || !abortNextWrite) return handlers.oncomplete?.();
-    abortNextWrite = false;
+    if (!before || !nextWriteError) return handlers.oncomplete?.();
+    handlers.error = nextWriteError;
+    nextWriteError = undefined;
     records.clear();
     before.forEach((value, key) => records.set(key, value));
-    handlers.error = new DOMException('Disk full', 'QuotaExceededError');
     handlers.onabort?.();
   };
   if (transactions.push({ tasks, commit }) === 1) setTimeout(drain, 0);
@@ -85,7 +85,7 @@ describe('ResilientStorageMiddleware with a second tab open', () => {
 
   beforeEach(() => {
     records.clear();
-    abortNextWrite = false;
+    nextWriteError = undefined;
     global.indexedDB = fakeIndexedDB as unknown as IDBFactory;
   });
 
@@ -170,7 +170,7 @@ describe('ResilientStorageMiddleware with a second tab open', () => {
     const first = new ResilientStorageMiddleware({ onStatusChange });
     await Promise.all([first.getItem('worlds'), first.getItem('characters')]);
 
-    abortNextWrite = true;
+    nextWriteError = new DOMException('Disk full', 'QuotaExceededError');
     await Promise.all([
       first.setItem('worlds', worlds('A')),
       first.setItem('characters', worlds('Hero')),
@@ -181,12 +181,30 @@ describe('ResilientStorageMiddleware with a second tab open', () => {
     expect(onStatusChange).toHaveBeenCalledWith(StorageStatus.UNAVAILABLE, expect.anything());
   });
 
+  it('retries a transient commit abort and persists the queued writes across a reload', async () => {
+    const onStatusChange = jest.fn();
+    const first = new ResilientStorageMiddleware({ onStatusChange });
+    await Promise.all([first.getItem('worlds'), first.getItem('characters')]);
+
+    nextWriteError = new DOMException('Transaction aborted', 'AbortError');
+    await Promise.all([
+      first.setItem('worlds', worlds('A')),
+      first.setItem('characters', worlds('Hero')),
+      first.setItem('worlds', worlds('A', 'B')),
+    ]);
+
+    const reloaded = new ResilientStorageMiddleware();
+    expect(await reloaded.getItem('worlds')).toBe(worlds('A', 'B'));
+    expect(await reloaded.getItem('characters')).toBe(worlds('Hero'));
+    expect(onStatusChange).not.toHaveBeenCalled();
+  });
+
   it('does not blame another tab when saving the fingerprint of a read aborts', async () => {
     records.set('worlds', { id: 'worlds', value: JSON.parse(worlds('Old')) });
     const onStatusChange = jest.fn();
     const first = new ResilientStorageMiddleware({ onStatusChange });
 
-    abortNextWrite = true;
+    nextWriteError = new DOMException('Disk full', 'QuotaExceededError');
     await first.getItem('worlds');
     await first.setItem('worlds', worlds('Old', 'New'));
 
