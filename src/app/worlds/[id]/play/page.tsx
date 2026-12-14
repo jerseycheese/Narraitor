@@ -6,6 +6,7 @@ import { notFound, useParams, useSearchParams, useRouter } from 'next/navigation
 import { useSessionStore } from '@/state/sessionStore';
 import { useNarrativeStore } from '@/state/narrativeStore';
 import { useWorldStore } from '@/state/worldStore';
+import { useLiveStoryEnding } from '@/hooks/useLiveStoryEnding';
 import { GameSessionConfirmationDialog } from '@/components/GameSession/GameSessionConfirmationDialog';
 import { ProviderGate } from '@/components/ai/ProviderGate';
 import { trackFunnelStep } from '@/lib/analytics/trackFunnelStep';
@@ -40,8 +41,9 @@ export default function PlayPage() {
   const currentSessionId = useSessionStore((state) => state.id);
   const { getSessionSegments } = useNarrativeStore();
   const worldName = useWorldStore((state) => state.worlds[worldId]?.name);
-  // ActiveGameSession swaps to the ending screen whenever currentEnding is
-  // set, so the page heading tracks the same store field to stay in sync.
+  // ActiveGameSession swaps to the ending screen off this same hook, so the
+  // page heading stays in sync with it.
+  const shownEnding = useLiveStoryEnding(worldId);
   const currentEnding = useNarrativeStore((state) => state.currentEnding);
 
   // Check if this should be a fresh session (from "Start New Session" button)
@@ -147,7 +149,7 @@ export default function PlayPage() {
     notFound();
   }
 
-  const pageHeading = currentEnding
+  const pageHeading = shownEnding
     ? 'Story Complete'
     : worldName
       ? `Playing in ${worldName}`
