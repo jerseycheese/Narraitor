@@ -12,6 +12,7 @@ import { useSessionStore } from '@/state/sessionStore';
 import { useJournalStore } from '@/state/journalStore';
 import { useNarrativeStore } from '@/state/narrativeStore';
 import { useInventoryStore } from '@/state/inventoryStore';
+import { cleanupSessionData } from '@/lib/utils/sessionCleanup';
 import {
   storeEvents,
   StoreEventTypes,
@@ -148,5 +149,21 @@ describe('session lifecycle through real store wiring', () => {
     expect(useSessionStore.getState().status).toBe('active');
     // The real journal handler still ran despite the rogue sibling throwing.
     expect(countEntries(sessionId, 'session_start')).toBe(1);
+  });
+
+  it('leaves nothing of the live story in the session store when it is deleted', async () => {
+    await useSessionStore.getState().initializeSession('world-1', 'char-hero');
+    const sessionId = useSessionStore.getState().id as string;
+    useSessionStore.getState().setPlayerChoices([
+      { id: 'option-1', text: 'Burn the letters', isSelected: false },
+    ]);
+
+    await cleanupSessionData(sessionId);
+
+    const session = useSessionStore.getState();
+    expect(session.playerChoices).toEqual([]);
+    expect(session.id).toBeNull();
+    expect(session.savedSessions[sessionId]).toBeUndefined();
+    expect(useJournalStore.getState().getSessionEntries(sessionId)).toEqual([]);
   });
 });
