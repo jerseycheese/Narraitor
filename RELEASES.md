@@ -4,6 +4,59 @@ Releases get tagged manually from `develop` and fast-forwarded to `main`. Each e
 
 ---
 
+## v1.13.4 - 2026-12-14
+
+v1.13.4 fixes a bug that could erase every saved world, along with other ways saved work could be lost, left half replaced, or kept after a delete. It also fixes a few cases where generation stopped or a story showed the wrong screen.
+
+**What's in this release**
+
+Saved data:
+
+- Reopening the browser straight onto a world's edit page no longer erases every saved world. A store can't save until it has read what's already there ([#2415](https://github.com/jerseycheese/Narraitor/pull/2415), for [#2414](https://github.com/jerseycheese/Narraitor/issues/2414)).
+- A first visit no longer drops into memory storage, where nothing is saved for the rest of the visit ([#2411](https://github.com/jerseycheese/Narraitor/pull/2411), for [#2410](https://github.com/jerseycheese/Narraitor/issues/2410)).
+- A save the browser aborts is retried once, in order, before the storage warning shows ([#2401](https://github.com/jerseycheese/Narraitor/pull/2401), for [#2396](https://github.com/jerseycheese/Narraitor/issues/2396)).
+- Unsaved edits stay put on the character edit page when the portrait changes ([#2370](https://github.com/jerseycheese/Narraitor/pull/2370), for [#2369](https://github.com/jerseycheese/Narraitor/issues/2369)), and on the world edit page when a background image arrives ([#2373](https://github.com/jerseycheese/Narraitor/pull/2373), for [#2371](https://github.com/jerseycheese/Narraitor/issues/2371)).
+- The character wizard saves its draft as the player types ([#2376](https://github.com/jerseycheese/Narraitor/pull/2376), for [#2372](https://github.com/jerseycheese/Narraitor/issues/2372)).
+- Editing an attribute keeps its starting value and category ([#2404](https://github.com/jerseycheese/Narraitor/pull/2404), for [#2399](https://github.com/jerseycheese/Narraitor/issues/2399)).
+
+Backups and imports:
+
+- Choosing a file to import now asks before it replaces anything ([#2391](https://github.com/jerseycheese/Narraitor/pull/2391), for [#2390](https://github.com/jerseycheese/Narraitor/issues/2390)).
+- A damaged backup is refused before anything is written. If a write fails partway, the old data is put back ([#2403](https://github.com/jerseycheese/Narraitor/pull/2403), for [#2397](https://github.com/jerseycheese/Narraitor/issues/2397)).
+- Backups include the choice history the narrator reads, and a tab that has stopped saving no longer reports a successful import ([#2406](https://github.com/jerseycheese/Narraitor/pull/2406), for [#2398](https://github.com/jerseycheese/Narraitor/issues/2398)).
+- Backups of worlds with off-format attributes or skills restore again, including ones already exported ([#2389](https://github.com/jerseycheese/Narraitor/pull/2389), for [#2388](https://github.com/jerseycheese/Narraitor/issues/2388)).
+
+Stories and endings:
+
+- "New Story" on the ending screen asks before it deletes the finished story ([#2405](https://github.com/jerseycheese/Narraitor/pull/2405), for [#2402](https://github.com/jerseycheese/Narraitor/issues/2402)).
+- A finished story keeps its ending when another story starts ([#2367](https://github.com/jerseycheese/Narraitor/pull/2367), for [#2366](https://github.com/jerseycheese/Narraitor/issues/2366)), and one story's ending no longer takes over another's play screen ([#2408](https://github.com/jerseycheese/Narraitor/pull/2408), for [#2407](https://github.com/jerseycheese/Narraitor/issues/2407)).
+- Leaving a story mid-turn and coming straight back no longer offers the answered choice again ([#2360](https://github.com/jerseycheese/Narraitor/pull/2360), for [#2359](https://github.com/jerseycheese/Narraitor/issues/2359)).
+- Deleting a story also clears its latest choices from the browser and from backups ([#2413](https://github.com/jerseycheese/Narraitor/pull/2413), for [#2412](https://github.com/jerseycheese/Narraitor/issues/2412)). A turn still being written when its story is deleted is dropped ([#2374](https://github.com/jerseycheese/Narraitor/pull/2374), for [#2364](https://github.com/jerseycheese/Narraitor/issues/2364)).
+
+AI providers:
+
+- A line break or curly quote in a custom provider prompt no longer stops generation ([#2387](https://github.com/jerseycheese/Narraitor/pull/2387), for [#2386](https://github.com/jerseycheese/Narraitor/issues/2386)).
+- `gemini-2.5-pro` gets a thinking budget of 128 instead of 0 ([#2404](https://github.com/jerseycheese/Narraitor/pull/2404), for [#2399](https://github.com/jerseycheese/Narraitor/issues/2399)).
+- Generating an Original World no longer asks the AI for one inspired by "the undefined universe" ([#2383](https://github.com/jerseycheese/Narraitor/pull/2383), for [#2365](https://github.com/jerseycheese/Narraitor/issues/2365)).
+- AI routes check the provider type properly ([#2392](https://github.com/jerseycheese/Narraitor/pull/2392)), and the OpenRouter policy lookup has a size limit and a deadline ([#2394](https://github.com/jerseycheese/Narraitor/pull/2394)).
+
+`ws` moves to 8.23.1 to clear a high-severity advisory ([#2375](https://github.com/jerseycheese/Narraitor/pull/2375)). The remaining changes are tests, docs and cleanup.
+
+**Known incomplete**
+
+- Worlds already erased by the edit page bug need a backup import. This release can't bring them back.
+- If the current story was deleted before this release, its latest choices stay in the browser until another story replaces them.
+- Backups made before this release have no choice history in them. Importing one leaves the current history alone.
+- The World Type drop-down can keep showing "Original World" after another type is picked, and "Start fresh" on the recovery prompt still resumes the saved story ([#2399](https://github.com/jerseycheese/Narraitor/issues/2399)).
+- The `gemini-2.5-pro` change hasn't been tried with a real key.
+- Chapters, scene state and the thread-ledger ending gate remain switched off.
+
+**What's next**
+
+- v1 takes bug fixes only. The rest of [#2399](https://github.com/jerseycheese/Narraitor/issues/2399) is next.
+
+---
+
 ## v1.13.3 - 2026-11-29
 
 v1.13.3 moves Gemini providers saved on `gemini-2.5-flash` to `gemini-3.6-flash`, ahead of Google's 2026-12-01 reroute of the older model to a smaller one.
