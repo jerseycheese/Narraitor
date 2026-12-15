@@ -143,8 +143,8 @@ export default function Landing() {
           <h2 id="landing-closing-heading" className="component-landing-closing-text">
             Bring your own key. A Google Gemini one takes about two minutes and
             costs nothing, or use OpenAI, OpenRouter, or a model you host
-            yourself. It stays in your browser, and there&apos;s no account to
-            make.
+            yourself. It&apos;s stored encrypted in your browser and sent only
+            with your own requests, and there&apos;s no account to make.
           </h2>
           <div className="component-landing-actions">
             {/* Secondary, not the solid-accent style the hero CTA above

@@ -24,9 +24,9 @@ export default function SettingsPage() {
         <section className="settings-section">
           <h2>Providers</h2>
           <p className="settings-section-description">
-            Connect the provider key used to generate your stories. It stays
-            in this browser, encrypted, and is only ever used to make your
-            own requests.
+            Connect the provider key used to generate your stories. It&apos;s
+            stored encrypted in this browser and sent only with your own
+            requests.
           </p>
           <div className="settings-section-actions">
             <Link
