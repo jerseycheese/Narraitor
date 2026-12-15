@@ -79,10 +79,10 @@ export const validateSkills = (
       errors.push(`Skill ${skillLabel} cannot be leveled because its configuration has no available range.`);
     }
     if (skill.level < minLevel) {
-      errors.push(`Skill ${skillLabel} is below its minimum level of ${minLevel}.`);
+      errors.push(`${skillLabel} must be at least level ${minLevel}.`);
     }
     if (skill.level > maxLevel) {
-      errors.push(`Skill ${skillLabel} exceeds its maximum level of ${maxLevel}.`);
+      errors.push(`${skillLabel} can be at most level ${maxLevel}.`);
     }
   });
 

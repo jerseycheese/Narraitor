@@ -18,7 +18,7 @@ export default function NotFound() {
   return (
     <NotFoundState
       title="Page Not Found"
-      message="This path doesn't lead anywhere — the page may have moved, or the link is stale. Head back to your worlds and pick up the story."
+      message="There's no page at this address. It may have moved, or the link may be old."
       backUrl="/worlds"
       backLabel="Back to Worlds"
     />
