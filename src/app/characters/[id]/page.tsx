@@ -147,7 +147,7 @@ export default function CharacterViewPage() {
         onClose={() => setShowDeleteDialog(false)}
         onConfirm={handleDelete}
         title="Delete Character"
-        description={`Are you sure you want to delete "${character.name}"? This action cannot be undone.`}
+        description="Deleting this character also deletes their stories, journal and saved sessions. This action cannot be undone."
         itemName={character.name}
         confirmButtonText="Delete"
         cancelButtonText="Cancel"

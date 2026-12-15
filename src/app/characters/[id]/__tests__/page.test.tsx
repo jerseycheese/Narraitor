@@ -148,6 +148,7 @@ describe('CharacterViewPage', () => {
     render(<CharacterViewPage />);
 
     fireEvent.click(screen.getByText('Delete Character'));
+    expect(screen.getByText(/also deletes their stories, journal and saved sessions/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Test Character' }));
 
     await waitFor(() => expect(deleteCharacterWithCleanup).toHaveBeenCalledWith('char-123'));

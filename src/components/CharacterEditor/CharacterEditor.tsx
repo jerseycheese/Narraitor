@@ -292,7 +292,7 @@ const CharacterEditor: React.FC<CharacterEditorProps> = ({ characterId }) => {
         onClose={() => setShowDeleteDialog(false)}
         onConfirm={handleDelete}
         title="Delete Character"
-        description={`Are you sure you want to delete "${editingCharacter.name}"? This action cannot be undone.`}
+        description="Deleting this character also deletes their stories, journal and saved sessions. This action cannot be undone."
         itemName={editingCharacter.name}
         confirmButtonText="Delete"
         cancelButtonText="Cancel"

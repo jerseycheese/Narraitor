@@ -523,7 +523,7 @@ export default function CharactersPage() {
         onClose={handleCancelDelete}
         onConfirm={handleConfirmDelete}
         title="Delete Character"
-        description="This action cannot be undone."
+        description="Deleting this character also deletes their stories, journal and saved sessions. This action cannot be undone."
         itemName={deleteDialog.characterName}
         confirmButtonText="Delete Character"
         cancelButtonText="Cancel"

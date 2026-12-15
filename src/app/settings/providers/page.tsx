@@ -76,7 +76,7 @@ export default function ProvidersSettingsPage() {
   return (
     <PageLayout
       title="Providers"
-      description="Add the provider key used to generate your stories. It stays in this browser, encrypted, and is only ever used to make your own requests."
+      description="Add the provider key used to generate your stories. It's stored encrypted in this browser and sent only with your own requests."
       actions={
         hasHydrated && !showWizard && list.length > 0 ? (
           <Button onClick={() => setShowWizard(true)}>Add provider</Button>
