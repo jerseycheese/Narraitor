@@ -190,6 +190,23 @@ describe('WorldCreationWizard review steps', () => {
     expect(screen.getByText(/attributes selected: 6 \/ 6/i)).toBeInTheDocument();
   });
 
+  it('does not move past a review step with nothing selected', async () => {
+    render(<WorldCreationWizard initialStep={2} initialData={baseData} />);
+
+    await userEvent.click(await screen.findByTestId('attribute-toggle-0'));
+    await userEvent.click(screen.getByTestId('attribute-toggle-1'));
+    await next();
+    expect(screen.getByText('Select at least one attribute')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId('attribute-toggle-0'));
+    await next();
+    await userEvent.click(await screen.findByTestId('skill-toggle-0'));
+    await userEvent.click(screen.getByTestId('skill-toggle-1'));
+    await next();
+    expect(screen.getByText('Select at least one skill')).toBeInTheDocument();
+    expect(screen.queryByTestId('step-complete-button')).not.toBeInTheDocument();
+  });
+
   it('surfaces a createWorld failure instead of completing', async () => {
     mockCreateWorld.mockImplementation(() => {
       throw new Error('storage full');

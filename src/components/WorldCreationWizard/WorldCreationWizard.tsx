@@ -138,8 +138,26 @@ export default function WorldCreationWizard({
           createValidationRules.minLength(50, 'Description must be at least 50 characters'),
         ],
       }),
-      2: alwaysValid, // Attributes step — suggestions are optional
-      3: alwaysValid, // Skills step — suggestions are optional
+      // A character needs at least one of each, so an empty list is a world
+      // nobody can play.
+      2: validateFields<WorldCreationData>({
+        attributes: [
+          createValidationRules.required('Select at least one attribute'),
+          createValidationRules.custom(
+            (attributes) => Boolean(attributes?.length),
+            'Select at least one attribute'
+          ),
+        ],
+      }),
+      3: validateFields<WorldCreationData>({
+        skills: [
+          createValidationRules.required('Select at least one skill'),
+          createValidationRules.custom(
+            (skills) => Boolean(skills?.length),
+            'Select at least one skill'
+          ),
+        ],
+      }),
       4: alwaysValid, // Finalize step is always valid
     };
   }, []);
