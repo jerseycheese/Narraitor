@@ -477,7 +477,7 @@ export function GuidedFirstTimeExperience() {
           }
           onConfirm={handleConfirmGenreChange}
           title="Clear Genre?"
-          message="Changing the world type will clear your selected genre, since it comes from the existing setting you name. Do you want to continue?"
+          message="Your new world type is based on an existing setting, so the genre will come from that setting. Changing the type clears the genre you picked."
           variant="warning"
           confirmText="Yes, change type"
         />

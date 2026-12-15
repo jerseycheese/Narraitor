@@ -208,7 +208,7 @@ export const useStoryCheckpointManager = ({ worldId, sessionId, characterId }: U
     }
 
     if (pendingEvents.length === 0) {
-      setError('Need at least one new major event before creating a checkpoint.');
+      setError('Your story needs at least one new major event before you can create a checkpoint. Continue the story, then try again.');
       setStatus('error');
       return;
     }
