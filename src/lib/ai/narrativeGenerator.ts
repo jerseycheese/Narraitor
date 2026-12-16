@@ -245,7 +245,8 @@ export class NarrativeGenerator {
       return result;
     } catch (error) {
       logger.error('Failed to generate narrative segment', { error });
-      throw new Error('Failed to generate narrative segment');
+      // The play screen picks its message from the error text, so keep it
+      throw error;
     }
   }
 

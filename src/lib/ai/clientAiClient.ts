@@ -12,6 +12,21 @@ const logger = new Logger('ClientAIClient');
 const NARRATIVE_MAX_OUTPUT_TOKENS = 2048;
 
 /**
+ * The error for a route's failed response. Routes answer in plain copy, so a
+ * rejected key or a rate limit keeps its status for the mappers to read.
+ */
+async function routeError(response: Response): Promise<Error> {
+  const errorData = await response.json();
+  if (response.status === 429) {
+    return new Error(`429 ${errorData.error || 'Rate limit exceeded. Please try again later.'}`);
+  }
+  if (response.status === 401) {
+    return new Error(`401 ${errorData.error || 'Unauthorized'}`);
+  }
+  return new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+}
+
+/**
  * Client-side proxy for the AI API that routes through Next.js API routes.
  * This ensures API keys are never exposed to the client.
  */
@@ -49,11 +64,7 @@ export class ClientAIClient implements AIClient {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        if (response.status === 429) {
-          throw new Error(errorData.error || 'Rate limit exceeded. Please try again later.');
-        }
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+        throw await routeError(response);
       }
 
       return await response.json();
@@ -102,11 +113,7 @@ export class ClientAIClient implements AIClient {
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        if (response.status === 429) {
-          throw new Error(errorData.error || 'Rate limit exceeded. Please try again later.');
-        }
-        throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+        throw await routeError(response);
       }
 
       if (!response.body) {
