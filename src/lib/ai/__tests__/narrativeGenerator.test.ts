@@ -208,8 +208,9 @@ describe('NarrativeGenerator', () => {
         characterIds: ['char-1'],
       };
 
+      // The original error reaches the caller, so the play screen can classify it
       await expect(narrativeGenerator.generateSegment(request)).rejects.toThrow(
-        'Failed to generate narrative segment'
+        'API Error'
       );
     });
 

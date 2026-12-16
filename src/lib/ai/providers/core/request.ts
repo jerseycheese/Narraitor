@@ -407,6 +407,9 @@ async function toUpstreamError(
     statusText: response.statusText,
     detailLength: errorText.length,
   });
-  const classified = classifyUpstreamStatus(response.status, response.statusText);
-  return new ProviderUpstreamError(classified.message, response.status);
+  // Google answers a bad or expired key with 400, so only the body says so
+  const rejectedKey = response.status === 400 && /API_KEY_INVALID|API key (not valid|expired)/.test(errorText);
+  const status = rejectedKey ? 401 : response.status;
+  const classified = classifyUpstreamStatus(status, response.statusText);
+  return new ProviderUpstreamError(classified.message, status);
 }

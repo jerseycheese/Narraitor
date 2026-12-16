@@ -1,5 +1,6 @@
 import { ClientAIClient } from '../clientAiClient';
 import { aiFetch } from '../aiFetch';
+import { getNarrativeError } from '@/lib/narrative/narrativeErrors';
 
 jest.mock('../aiFetch');
 
@@ -108,5 +109,22 @@ describe('ClientAIClient.generateContent', () => {
 
     const client = new ClientAIClient();
     await expect(client.generateContent('a prompt')).rejects.toThrow(/rate limit/i);
+  });
+
+  // The route answers with plain copy, so the status is the only thing left
+  // that says which failure the play screen should name.
+  it.each([
+    [401, 'Authentication failed. Please check your credentials.', "The story can't continue"],
+    [429, 'Too many requests. Please wait a moment before trying again.', 'The story needs a moment'],
+  ])('keeps the reason for a %i through to the play screen copy', async (status, error, title) => {
+    mockedAiFetch.mockResolvedValue({
+      ok: false,
+      status,
+      json: async () => ({ error }),
+    } as unknown as Response);
+
+    const failure = await new ClientAIClient().generateContent('a prompt').catch((e) => e);
+
+    expect(getNarrativeError(failure).title).toBe(title);
   });
 });

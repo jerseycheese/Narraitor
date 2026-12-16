@@ -285,3 +285,18 @@ describe('bounded JSON response reading', () => {
     expect(() => response.body?.getReader()).not.toThrow();
   });
 });
+
+describe('a key Google rejects', () => {
+  it('reads as 401, though Google answers it with 400', async () => {
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 400,
+      statusText: 'Bad Request',
+      text: async () => '{"error":{"status":"INVALID_ARGUMENT","message":"API key not valid. Please pass a valid API key."}}',
+    });
+
+    await expect(
+      generateProviderText(openAICompatibleAdapter, DESCRIPTOR, SPEC)
+    ).rejects.toMatchObject({ status: 401, message: '401 unauthorized' });
+  });
+});
