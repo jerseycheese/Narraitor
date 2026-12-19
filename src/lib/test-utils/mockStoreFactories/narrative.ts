@@ -11,6 +11,7 @@ export function createMockNarrativeStore(
     endedSessions: {},
     currentEnding: null,
     isGeneratingEnding: false,
+    endingSessionId: null,
     endingError: null,
     error: null,
     generationError: null,

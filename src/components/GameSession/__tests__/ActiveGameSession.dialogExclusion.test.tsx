@@ -199,4 +199,29 @@ describe('ActiveGameSession confirmation dialog exclusion (#1536)', () => {
     expect(onStartNew).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it("shows the play screen while another story's ending is being written", async () => {
+    const base = (useNarrativeStore as unknown as { getState: () => object }).getState();
+    const state = { ...base, isGeneratingEnding: true, endingSessionId: 'other-session' };
+    (useNarrativeStore as unknown as jest.Mock).mockImplementation((selector) =>
+      selector ? selector(state) : state
+    );
+
+    renderSession({});
+
+    await screen.findByTestId('manuscript-session-shell');
+    expect(screen.queryByText("Writing your story's ending...")).not.toBeInTheDocument();
+  });
+
+  it('shows the loading screen while its own ending is being written', () => {
+    const base = (useNarrativeStore as unknown as { getState: () => object }).getState();
+    const state = { ...base, isGeneratingEnding: true, endingSessionId: mockSessionId };
+    (useNarrativeStore as unknown as jest.Mock).mockImplementation((selector) =>
+      selector ? selector(state) : state
+    );
+
+    renderSession({});
+
+    expect(screen.getByText("Writing your story's ending...")).toBeInTheDocument();
+  });
 });

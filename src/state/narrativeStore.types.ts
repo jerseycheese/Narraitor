@@ -21,6 +21,7 @@ export interface NarrativeStore {
   endedSessions: Record<EntityID, boolean>; // Track sessions that have ended with an ending
   currentEnding: StoryEnding | null;
   isGeneratingEnding: boolean;
+  endingSessionId: EntityID | null; // the story whose ending is being written
   endingError: string | null;
   error: string | null;
   /**

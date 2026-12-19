@@ -657,6 +657,7 @@ describe('ActiveGameSession Manuscript Layout', () => {
           decisions: {},
           currentEnding,
           isGeneratingEnding,
+          endingSessionId: mockSessionId,
           isSessionEnded: () => false,
           generateEnding: generateEndingMock,
           getSessionSegments: () => [],
