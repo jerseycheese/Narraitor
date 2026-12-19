@@ -13,6 +13,15 @@ interface WorldBasicInfoFormProps {
 }
 
 const WorldBasicInfoForm: React.FC<WorldBasicInfoFormProps> = ({ world, onChange }) => {
+  // The wizard stores an original world as reference '' with no relationship, so an empty
+  // reference alone must not count as a chosen type.
+  const worldType =
+    world.relationship === 'set_within' || world.relationship === 'inspired_by'
+      ? world.relationship
+      : world.reference
+        ? 'inspired_by'
+        : 'original';
+
   return (
     <div className="component-world-basic-info-form">
       <div className="form-group">
@@ -65,7 +74,7 @@ const WorldBasicInfoForm: React.FC<WorldBasicInfoFormProps> = ({ world, onChange
         </Label>
         <Select
           id="worldType"
-          value={world.reference !== undefined ? (world.relationship === 'set_within' ? 'set_within' : 'inspired_by') : 'original'}
+          value={worldType}
           onChange={(e) => {
             const value = e.target.value;
             if (value === 'original') {
@@ -84,7 +93,7 @@ const WorldBasicInfoForm: React.FC<WorldBasicInfoFormProps> = ({ world, onChange
       </div>
 
       {/* Reference field - only show if not original world */}
-      {world.reference !== undefined && (
+      {worldType !== 'original' && (
         <div className="form-group">
           <Label htmlFor="worldReference">
             {world.relationship === 'set_within' ? 'Set Within Universe' : 'Inspired By'}
