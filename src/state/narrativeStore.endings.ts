@@ -98,7 +98,7 @@ export const createNarrativeEndingActions = (
   get: NarrativeStoreGet
 ) => ({
   generateEnding: async (endingType: EndingType, params: EndingParams) => {
-    set({ isGeneratingEnding: true, endingError: null });
+    set({ isGeneratingEnding: true, endingSessionId: params.sessionId, endingError: null });
     const isStoryDeleted = watchForSessionDeletion(params.sessionId);
     let narrativeSegments: NarrativeSegment[] = [];
     let journalEntries: JournalEntry[] = [];

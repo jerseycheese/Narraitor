@@ -141,10 +141,11 @@ const ActiveGameSession: React.FC<ActiveGameSessionProps> = ({
   // slice (via useShallow) so the game shell doesn't re-render on every
   // narrative-store write — segments stream in continuously during play.
   const currentEnding = useLiveStoryEnding(worldId);
-  const { isGeneratingEnding, generateEnding, isSessionEnded } =
+  const { isGeneratingEnding, endingSessionId, generateEnding, isSessionEnded } =
     useNarrativeStore(
       useShallow((state) => ({
         isGeneratingEnding: state.isGeneratingEnding,
+        endingSessionId: state.endingSessionId,
         generateEnding: state.generateEnding,
         isSessionEnded: state.isSessionEnded,
       }))
@@ -377,7 +378,7 @@ const ActiveGameSession: React.FC<ActiveGameSessionProps> = ({
   }
   
   // If generating ending, show loading state
-  if (isGeneratingEnding) {
+  if (isGeneratingEnding && endingSessionId === sessionId) {
     return (
       <div className="manuscript-loading-shell">
         <LoadingState

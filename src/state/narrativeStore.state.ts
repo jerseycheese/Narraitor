@@ -11,6 +11,7 @@ export const getInitialState = () => ({
   endedSessions: {} as Record<EntityID, boolean>,
   currentEnding: null as StoryEnding | null,
   isGeneratingEnding: false,
+  endingSessionId: null as EntityID | null,
   endingError: null as string | null,
   error: null as string | null,
   generationError: null as NarrativeError | null,
