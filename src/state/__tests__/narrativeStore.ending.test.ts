@@ -245,6 +245,7 @@ describe('narrativeStore - Ending functionality', () => {
       const generatePromise = useNarrativeStore.getState().generateEnding('story-complete', defaultEndingContext);
 
       expect(useNarrativeStore.getState().isGeneratingEnding).toBe(true);
+      expect(useNarrativeStore.getState().endingSessionId).toBe(defaultEndingContext.sessionId);
       expect(useNarrativeStore.getState().endingError).toBeNull();
 
       resolveJson!({ success: true, data: createMockGenerationResult({
