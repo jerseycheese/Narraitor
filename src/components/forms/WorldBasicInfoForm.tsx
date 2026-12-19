@@ -65,7 +65,7 @@ const WorldBasicInfoForm: React.FC<WorldBasicInfoFormProps> = ({ world, onChange
         </Label>
         <Select
           id="worldType"
-          value={world.reference ? (world.relationship === 'set_within' ? 'set_within' : 'inspired_by') : 'original'}
+          value={world.reference !== undefined ? (world.relationship === 'set_within' ? 'set_within' : 'inspired_by') : 'original'}
           onChange={(e) => {
             const value = e.target.value;
             if (value === 'original') {
