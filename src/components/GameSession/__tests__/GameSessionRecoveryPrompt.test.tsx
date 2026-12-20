@@ -38,7 +38,7 @@ describe('GameSessionRecoveryPrompt (issue #221)', () => {
       screen.getByRole('button', { name: /continue your recovered adventure/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /dismiss recovery and start fresh/i })
+      screen.getByRole('button', { name: /dismiss the recovery prompt/i })
     ).toBeInTheDocument();
   });
 
@@ -54,12 +54,12 @@ describe('GameSessionRecoveryPrompt (issue #221)', () => {
     expect(baseProps.onDismiss).not.toHaveBeenCalled();
   });
 
-  it('dismisses when the player chooses to start fresh', async () => {
+  it('dismisses when the player closes the prompt', async () => {
     const user = userEvent.setup();
     render(<GameSessionRecoveryPrompt {...baseProps} />);
 
     await user.click(
-      screen.getByRole('button', { name: /dismiss recovery and start fresh/i })
+      screen.getByRole('button', { name: /dismiss the recovery prompt/i })
     );
 
     expect(baseProps.onDismiss).toHaveBeenCalledTimes(1);

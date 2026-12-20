@@ -80,4 +80,32 @@ describe('WorldBasicInfoForm - MVP Level Tests', () => {
     });
   });
 
+  test('shows Original World for a wizard-made world with an empty reference', () => {
+    render(
+      <WorldBasicInfoForm
+        world={{ ...mockWorld, relationship: undefined, reference: '' }}
+        onChange={mockOnChange}
+      />
+    );
+    expect(screen.getByLabelText(/world type/i)).toHaveValue('original');
+    expect(screen.queryByLabelText(/inspired by|set within universe/i)).not.toBeInTheDocument();
+  });
+
+  test('keeps the picked world type while the reference text is still empty', () => {
+    const { rerender } = render(
+      <WorldBasicInfoForm
+        world={{ ...mockWorld, relationship: 'set_within', reference: '' }}
+        onChange={mockOnChange}
+      />
+    );
+    expect(screen.getByLabelText(/world type/i)).toHaveValue('set_within');
+
+    rerender(
+      <WorldBasicInfoForm
+        world={{ ...mockWorld, relationship: 'inspired_by', reference: '' }}
+        onChange={mockOnChange}
+      />
+    );
+    expect(screen.getByLabelText(/world type/i)).toHaveValue('inspired_by');
+  });
 });
