@@ -117,6 +117,16 @@ describe('errorUtils', () => {
       }
     );
 
+    it('should not treat a non-TypeError "load failed" as a network failure', () => {
+      const error = new Error('Failed to load saved state');
+      const loadFailed = new Error('Load failed');
+
+      expect(isRetryableError(error)).toBe(false);
+      expect(getUserFriendlyError(error).type).not.toBe(ErrorType.NETWORK);
+      expect(isRetryableError(loadFailed)).toBe(false);
+      expect(getUserFriendlyError(loadFailed).type).not.toBe(ErrorType.NETWORK);
+    });
+
     it('should keep a signal timeout on the timeout branch', () => {
       const result = getUserFriendlyError(signalTimeoutError());
 

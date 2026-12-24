@@ -45,8 +45,12 @@ function isAbortError(error: Error): boolean {
  * Browsers raise a bare TypeError when fetch cannot reach the server:
  * "Failed to fetch" (Chrome) and "Load failed" (Safari).
  */
-function isFetchFailure(message: string): boolean {
-  return message.includes('failed to fetch') || message.includes('load failed');
+function isFetchFailure(error: Error): boolean {
+  const message = error.message.toLowerCase();
+  // "load failed" is generic, so only a TypeError counts; an asset, storage or
+  // state load failure is not a connection problem.
+  return message.includes('failed to fetch') ||
+         (error instanceof TypeError && message.includes('load failed'));
 }
 
 /**
@@ -57,7 +61,7 @@ export function isRetryableError(error: Error): boolean {
 
   // Network, abort, timeout, and rate limit errors are retryable
   return isAbortError(error) ||
-         isFetchFailure(message) ||
+         isFetchFailure(error) ||
          message.includes('network') ||
          message.includes('timeout') ||
          message.includes('429') ||
@@ -102,7 +106,7 @@ export function getUserFriendlyError(error: Error): UserFriendlyError {
 
   // Network errors. An aborted stream is the same class of transport failure as
   // a dropped connection, and the player can pick the story back up either way.
-  if (message.includes('network') || isFetchFailure(message) || isAbortError(error)) {
+  if (message.includes('network') || isFetchFailure(error) || isAbortError(error)) {
     return {
       title: 'Connection Problem',
       message: 'Unable to connect. Please check your internet connection.',
