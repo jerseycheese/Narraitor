@@ -104,6 +104,19 @@ describe('errorUtils', () => {
       expect(result.actionLabel).toBe('Try Again');
     });
 
+    it.each(['Failed to fetch', 'Load failed'])(
+      'should map the browser fetch failure "%s" to the network branch',
+      (text) => {
+        const error = new TypeError(text);
+        const result = getUserFriendlyError(error);
+
+        expect(result.title).toBe('Connection Problem');
+        expect(result.type).toBe(ErrorType.NETWORK);
+        expect(result.retryable).toBe(true);
+        expect(isRetryableError(error)).toBe(true);
+      }
+    );
+
     it('should keep a signal timeout on the timeout branch', () => {
       const result = getUserFriendlyError(signalTimeoutError());
 
