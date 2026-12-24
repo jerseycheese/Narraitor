@@ -645,21 +645,10 @@ async function resolveItemUseTurnInner(
       }
     : undefined;
   const rollbackItemUsage = () => {
-    if (!usage.wasConsumed || !item || isStoryDeleted()) return;
-    const inv = useInventoryStore.getState();
-    if (inv.items[itemId]) {
-      inv.update(itemId, { quantity: item.quantity });
-    } else {
-      useInventoryStore.setState((state) => ({
-        items: { ...state.items, [itemId]: item },
-        characterInventories: {
-          ...state.characterInventories,
-          [characterId]: state.characterInventories[characterId]?.includes(itemId)
-            ? state.characterInventories[characterId]
-            : [...(state.characterInventories[characterId] ?? []), itemId],
-        },
-      }));
-    }
+    if (!usage.wasConsumed) return;
+    const { commitItemUse, undoItemUse } = useInventoryStore.getState();
+    if (isStoryDeleted()) commitItemUse(itemId);
+    else undoItemUse(itemId);
   };
 
   let generated: NarrativeGenerationResult;
@@ -723,6 +712,9 @@ async function resolveItemUseTurnInner(
         excludedItemLoss: usage.wasConsumed
           ? { id: item.id, name: item.name }
           : undefined,
+      },
+      onSegmentStored: () => {
+        if (usage.wasConsumed) useInventoryStore.getState().commitItemUse(itemId);
       },
     });
   } catch (error) {
@@ -847,6 +839,8 @@ interface CommitAndSettleParams {
   playerCharacterName?: string;
   reconciliationPolicy?: ReconciliationPolicy;
   fatalRiskAllowed?: boolean;
+  /** Runs as soon as the passage is stored, before any side effect. */
+  onSegmentStored?: () => void;
 }
 
 async function commitAndSettleGeneratedTurn({
@@ -861,6 +855,7 @@ async function commitAndSettleGeneratedTurn({
   playerCharacterName,
   reconciliationPolicy,
   fatalRiskAllowed,
+  onSegmentStored,
 }: CommitAndSettleParams): Promise<TurnResult> {
   if (isStoryDeleted()) throw new Error(STORY_DELETED_MESSAGE);
 
@@ -915,6 +910,7 @@ async function commitAndSettleGeneratedTurn({
     },
     { resolverManaged: true }
   );
+  onSegmentStored?.();
   const storedSegment =
     useNarrativeStore.getState().segments[storedSegmentId] ?? newSegment;
   if (isFeatureEnabled('SCENE_STATE')) {

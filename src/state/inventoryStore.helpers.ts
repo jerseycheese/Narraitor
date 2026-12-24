@@ -6,8 +6,10 @@ import { isValidCategory } from '@/lib/inventory/categories';
 import { createAcquisitionJournalEntry } from '@/lib/inventory/journalIntegration';
 import type {
   InventoryItemCreatePayload,
+  InventoryStore,
   InventoryStoreSet,
   InventoryStoreGet,
+  PendingItemUse,
 } from './inventoryStore.types';
 
 import Logger from '@/lib/utils/logger';
@@ -156,6 +158,40 @@ export const createJournalEntryForAcquisition = async (
     logger.warn('Failed to create journal entry for item acquisition:', error);
   }
 };
+
+type InventoryRecords = Pick<
+  InventoryStore,
+  'items' | 'entities' | 'characterInventories'
+>;
+
+/**
+ * Puts the units taken by the given item uses back. Counts units rather than
+ * restoring the old quantity, so a unit dropped in the meantime stays dropped.
+ */
+export const withItemUsesUndone = (
+  { items, entities, characterInventories }: InventoryRecords,
+  itemUses: PendingItemUse[]
+): InventoryRecords =>
+  itemUses.reduce<InventoryRecords>(
+    (records, { characterId, item }) => {
+      const remaining = records.items[item.id];
+      const restored = remaining
+        ? { ...remaining, quantity: remaining.quantity + 1 }
+        : { ...item, quantity: 1 };
+      const itemIds = records.characterInventories[characterId] ?? [];
+      return {
+        items: { ...records.items, [item.id]: restored },
+        entities: { ...records.entities, [item.id]: restored },
+        characterInventories: {
+          ...records.characterInventories,
+          [characterId]: itemIds.includes(item.id)
+            ? itemIds
+            : [...itemIds, item.id],
+        },
+      };
+    },
+    { items, entities, characterInventories }
+  );
 
 /**
  * Builds the ensureCharacterInventory closure shared by the

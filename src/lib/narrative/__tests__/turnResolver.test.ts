@@ -14,6 +14,7 @@ import { useInventoryStore } from '@/state/inventoryStore';
 import { useWorldThreadStore } from '@/state/worldThreadStore';
 import { useWorldStore } from '@/state/worldStore';
 import { useNPCStore } from '@/state/npcStore';
+import { settleStorageWrites } from '@/state/persistence';
 import { sceneTemplate } from '@/lib/promptTemplates/templates/narrative/sceneTemplate';
 import { actionTemplate } from '@/lib/promptTemplates/templates/narrative/actionTemplate';
 import { FIRST_SEGMENT_LOCATION } from '@/types/narrative.types';
@@ -2690,6 +2691,58 @@ describe('TurnResolver', () => {
 
       const segments = useNarrativeStore.getState().getSessionSegments(ids.sessionId);
       expect(segments).toHaveLength(0);
+    });
+
+    describe('the saved inventory', () => {
+      const readSavedInventory = async () => {
+        await settleStorageWrites();
+        const { storage, name } = useInventoryStore.persist.getOptions();
+        const saved = await storage!.getItem(name!);
+        return saved!.state as ReturnType<typeof useInventoryStore.getState>;
+      };
+
+      it.each([1, 2])(
+        'keeps a used item in a stack of %i until the passage is stored',
+        async (quantity) => {
+          const ids = seedItemUseStores(quantity);
+          const passage = deferred<NarrativeGenerationResult>();
+          const generator = makeItemUseGenerator();
+          (generator.generateSegment as jest.Mock).mockReturnValue(passage.promise);
+
+          const turn = resolveItemUseTurn(ids, generator);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+
+          expect(generator.generateSegment).toHaveBeenCalledTimes(1);
+          expect(useInventoryStore.getState().items[ids.itemId]?.quantity ?? 0).toBe(
+            quantity - 1
+          );
+          const midTurn = await readSavedInventory();
+          expect(midTurn.items[ids.itemId]?.quantity).toBe(quantity);
+          expect(midTurn.characterInventories[ids.characterId]).toEqual([ids.itemId]);
+
+          passage.resolve(makeGenerationResult({ content: 'You drink the potion.' }));
+          await turn;
+
+          const afterTurn = await readSavedInventory();
+          expect(afterTurn.items[ids.itemId]?.quantity ?? 0).toBe(quantity - 1);
+        }
+      );
+
+      it('does not bring the item back when the inventory is cleared mid-turn', async () => {
+        const ids = seedItemUseStores(1);
+        const passage = deferred<NarrativeGenerationResult>();
+        const generator = makeItemUseGenerator();
+        (generator.generateSegment as jest.Mock).mockReturnValue(passage.promise);
+
+        const turn = resolveItemUseTurn(ids, generator);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        useInventoryStore.getState().clearCharacterInventory(ids.characterId);
+
+        expect((await readSavedInventory()).items).toEqual({});
+
+        passage.resolve(makeGenerationResult());
+        await turn;
+      });
     });
 
     it('commits safe item-use generation with fatalRiskAllowed false and consumes item', async () => {

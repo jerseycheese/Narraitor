@@ -336,6 +336,11 @@ export const createCharacterInventoryActions = (
     clearCharacterInventory: (characterId: string) => {
       const itemIds = ensureCharacterInventory(characterId);
       itemIds.forEach((itemId) => get().delete(itemId));
+      set((state) => ({
+        pendingItemUses: state.pendingItemUses.filter(
+          (use) => use.characterId !== characterId
+        ),
+      }));
     },
   };
 };

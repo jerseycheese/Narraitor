@@ -1,6 +1,9 @@
 import { ErrorType, createStoreError } from '@/lib/utils/errorUtils';
 import { canEquipItem } from '@/lib/inventory/equippable';
-import { createEnsureCharacterInventory } from './inventoryStore.helpers';
+import {
+  createEnsureCharacterInventory,
+  withItemUsesUndone,
+} from './inventoryStore.helpers';
 import type { InventoryStoreSet, InventoryStoreGet } from './inventoryStore.types';
 
 /**
@@ -12,6 +15,8 @@ export const createEquipmentActions = (
   get: InventoryStoreGet
 ) => {
   const ensureCharacterInventory = createEnsureCharacterInventory(set, get);
+  const findPendingUse = (itemId: string) =>
+    get().pendingItemUses.find((use) => use.item.id === itemId);
 
   return {
     useItem: (characterId: string, itemId: string) => {
@@ -85,6 +90,10 @@ export const createEquipmentActions = (
 
       if (shouldConsume) {
         wasConsumed = true;
+        // Recorded before the unit is taken, so no save in between misses it.
+        set((current) => ({
+          pendingItemUses: [...current.pendingItemUses, { characterId, item }],
+        }));
         if (item.quantity === 1) {
           // Remove the entire item
           get().delete(itemId);
@@ -104,6 +113,23 @@ export const createEquipmentActions = (
         remainingQuantity,
         previousQuantity,
       };
+    },
+
+    commitItemUse: (itemId: string) => {
+      const itemUse = findPendingUse(itemId);
+      if (!itemUse) return;
+      set((state) => ({
+        pendingItemUses: state.pendingItemUses.filter((use) => use !== itemUse),
+      }));
+    },
+
+    undoItemUse: (itemId: string) => {
+      const itemUse = findPendingUse(itemId);
+      if (!itemUse) return;
+      set((state) => ({
+        ...withItemUsesUndone(state, [itemUse]),
+        pendingItemUses: state.pendingItemUses.filter((use) => use !== itemUse),
+      }));
     },
 
     toggleEquipItem: (characterId: string, itemId: string) => {
