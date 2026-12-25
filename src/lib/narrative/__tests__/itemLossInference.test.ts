@@ -37,6 +37,16 @@ describe('inferItemsLostFromNarrative', () => {
     expect(result).toEqual([]);
   });
 
+  it('splits sentences after a closing quote', () => {
+    const inventory = [createMockInventoryItem({ name: 'Lantern' })];
+    const result = inferItemsLostFromNarrative(
+      'The ferryman growls, "My boat broke." You raise your Lantern against the fog.',
+      inventory
+    );
+
+    expect(result).toEqual([]);
+  });
+
   it('does not match an item name inside a longer word', () => {
     const inventory = [createMockInventoryItem({ name: 'Ale' })];
     const result = inferItemsLostFromNarrative(

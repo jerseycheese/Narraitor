@@ -43,7 +43,7 @@ export const inferItemsLostFromNarrative = (
   // A loss word only counts for items named in the same sentence, so an
   // unrelated "broke" or "offered" elsewhere in the passage cannot remove them.
   const sentences = content
-    .split(/(?<=[.!?])\s+|\n+/)
+    .split(/(?<=[.!?]["'”’)\]]*)\s+|\n+/)
     .map(normalizeForMatch)
     .filter(Boolean);
 
