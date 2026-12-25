@@ -17,9 +17,17 @@ import { CrudStore } from './crudStore.types';
  * type against it without importing the store module — which would form an
  * import cycle.
  */
+/** One unit of an item, taken for a turn whose passage isn't stored yet. */
+export interface PendingItemUse {
+  characterId: EntityID;
+  item: InventoryItem;
+}
+
 export interface InventoryStore extends CrudStore<InventoryItem> {
   items: Record<EntityID, InventoryItem>;
   characterInventories: Record<EntityID, EntityID[]>;
+  /** Not saved. The saved inventory still counts these units. */
+  pendingItemUses: PendingItemUse[];
   error: UserFriendlyError | null;
   loading: boolean;
   generatingImageFor: Set<EntityID>; // Track items with images being generated
@@ -43,7 +51,13 @@ export interface InventoryStore extends CrudStore<InventoryItem> {
   updateItemQuantity: (itemId: EntityID, quantity: number) => void;
   getCharacterItems: (characterId: EntityID) => InventoryItem[];
   clearCharacterInventory: (characterId: EntityID) => void;
+  /**
+   * Takes one unit of a consumable. The saved inventory keeps it until the
+   * caller settles the use with commitItemUse or undoItemUse.
+   */
   useItem: (characterId: EntityID, itemId: EntityID) => ItemUsageResult;
+  commitItemUse: (itemId: EntityID) => void;
+  undoItemUse: (itemId: EntityID) => void;
   toggleEquipItem: (
     characterId: EntityID,
     itemId: EntityID

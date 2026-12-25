@@ -1,5 +1,6 @@
 import type { PersistOptions } from 'zustand/middleware';
 import { createIndexedDBStorage, createPreserveMigrate } from './persistence';
+import { withItemUsesUndone } from './inventoryStore.helpers';
 import { getInitialState } from './inventoryStore.state';
 import type { InventoryStore } from './inventoryStore.types';
 
@@ -20,10 +21,8 @@ export const inventoryPersistOptions: PersistOptions<
   name: 'narraitor-inventory-store',
   storage: createIndexedDBStorage(),
   version: 3,
-  partialize: (state) => ({
-    items: state.items,
-    entities: state.entities,
-    characterInventories: state.characterInventories,
-  }),
+  // A reload drops the turn that was using an item, so until that turn's
+  // passage is stored the saved copy has to still hold the item.
+  partialize: (state) => withItemUsesUndone(state, state.pendingItemUses),
   migrate: createPreserveMigrate<PersistedInventoryState>(getInitialState),
 };

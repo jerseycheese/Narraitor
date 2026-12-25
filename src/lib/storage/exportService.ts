@@ -282,7 +282,11 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
     }
 
     if (validatedGameState.inventoryState) {
-      useInventoryStore.setState(validatedGameState.inventoryState);
+      // An item in use belongs to the inventory being replaced.
+      useInventoryStore.setState({
+        ...validatedGameState.inventoryState,
+        pendingItemUses: [],
+      });
     }
 
     if (validatedGameState.loreState) {

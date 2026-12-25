@@ -271,7 +271,7 @@ Every item use gets a narrative turn. Significance controls journal creation: qu
 When a player uses an item, the system:
 
 1. Revalidates the world, character, item ownership, and quantity inside the session's turn lock
-2. Consumes the item once, then generates and commits an item-specific narrative segment
+2. Consumes the item once, then generates and commits an item-specific narrative segment. The saved inventory keeps the item until the segment is stored, so a reload in between doesn't lose it
 3. Reconciles world-clock, world-state, and other reported item losses before continuing
 4. Replaces the current choices only after the turn fully settles and doesn't end the session
 5. Creates a journal entry for significant items after the turn lock is released

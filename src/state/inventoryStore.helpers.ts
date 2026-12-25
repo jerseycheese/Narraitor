@@ -6,8 +6,10 @@ import { isValidCategory } from '@/lib/inventory/categories';
 import { createAcquisitionJournalEntry } from '@/lib/inventory/journalIntegration';
 import type {
   InventoryItemCreatePayload,
+  InventoryStore,
   InventoryStoreSet,
   InventoryStoreGet,
+  PendingItemUse,
 } from './inventoryStore.types';
 
 import Logger from '@/lib/utils/logger';
@@ -156,6 +158,70 @@ export const createJournalEntryForAcquisition = async (
     logger.warn('Failed to create journal entry for item acquisition:', error);
   }
 };
+
+type InventoryRecords = Pick<
+  InventoryStore,
+  'items' | 'entities' | 'characterInventories'
+>;
+
+/** Removes items from the inventory, and from every character holding them. */
+export const withoutItems = (
+  state: InventoryRecords & Pick<InventoryStore, 'currentEntityId'>,
+  itemIds: EntityID[]
+) => {
+  const removedIds = new Set(itemIds);
+  const withoutRemoved = (records: Record<EntityID, InventoryItem>) =>
+    Object.fromEntries(
+      Object.entries(records).filter(([id]) => !removedIds.has(id))
+    );
+
+  return {
+    items: withoutRemoved(state.items),
+    entities: withoutRemoved(state.entities),
+    characterInventories: Object.fromEntries(
+      Object.entries(state.characterInventories)
+        .map(([characterId, ids]): [EntityID, EntityID[]] => [
+          characterId,
+          ids.filter((id) => !removedIds.has(id)),
+        ])
+        .filter(([, ids]) => ids.length > 0)
+    ),
+    currentEntityId:
+      state.currentEntityId && removedIds.has(state.currentEntityId)
+        ? null
+        : state.currentEntityId,
+    error: null,
+  };
+};
+
+/**
+ * Puts the units taken by the given item uses back. Counts units rather than
+ * restoring the old quantity, so a unit dropped in the meantime stays dropped.
+ */
+export const withItemUsesUndone = (
+  { items, entities, characterInventories }: InventoryRecords,
+  itemUses: PendingItemUse[]
+): InventoryRecords =>
+  itemUses.reduce<InventoryRecords>(
+    (records, { characterId, item }) => {
+      const remaining = records.items[item.id];
+      const restored = remaining
+        ? { ...remaining, quantity: remaining.quantity + 1 }
+        : { ...item, quantity: 1 };
+      const itemIds = records.characterInventories[characterId] ?? [];
+      return {
+        items: { ...records.items, [item.id]: restored },
+        entities: { ...records.entities, [item.id]: restored },
+        characterInventories: {
+          ...records.characterInventories,
+          [characterId]: itemIds.includes(item.id)
+            ? itemIds
+            : [...itemIds, item.id],
+        },
+      };
+    },
+    { items, entities, characterInventories }
+  );
 
 /**
  * Builds the ensureCharacterInventory closure shared by the
