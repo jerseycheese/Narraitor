@@ -2591,6 +2591,29 @@ describe('TurnResolver', () => {
       ]);
     });
 
+    it('replaces only the open choices and keeps the answered ones', async () => {
+      const ids = seedItemUseStores();
+      const { addDecision, updateDecision } = useNarrativeStore.getState();
+      const answeredId = addDecision(ids.sessionId, {
+        prompt: 'Answered decision',
+        options: [{ id: 'answered-1', text: 'Help the ferryman' }],
+      });
+      updateDecision(answeredId, { selectedOptionId: 'answered-1' });
+      addDecision(ids.sessionId, {
+        prompt: 'Open decision',
+        options: [{ id: 'open-1', text: 'Wait' }],
+      });
+
+      await resolveItemUseTurn(ids, makeItemUseGenerator());
+
+      expect(
+        useNarrativeStore.getState().getSessionDecisions(ids.sessionId)
+      ).toEqual([
+        expect.objectContaining({ id: answeredId, selectedOptionId: 'answered-1' }),
+        expect.objectContaining({ prompt: 'What do you do next?' }),
+      ]);
+    });
+
     it('projects recorded scene beats into the item-use prompt and keeps flag-off prompts identical', async () => {
       const ids = seedItemUseStores();
       useSceneStore.setState({ scenes: {} });

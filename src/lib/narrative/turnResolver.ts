@@ -813,13 +813,21 @@ async function replaceChoicesAfterItemUse(
     );
 
     const narrativeStore = useNarrativeStore.getState();
-    narrativeStore.clearSessionDecisions(sessionId);
-    narrativeStore.addDecision(sessionId, {
+    const newChoices = {
       prompt: decision.prompt,
       options: decision.options,
       decisionWeight: decision.decisionWeight,
       contextSummary: decision.contextSummary,
-    });
+      debugInfo: decision.debugInfo,
+    };
+    // Answered decisions are the player's choice history, so only the choices
+    // still on offer are replaced.
+    const latestDecision = narrativeStore.getLatestDecision(sessionId);
+    if (latestDecision && !latestDecision.selectedOptionId) {
+      narrativeStore.updateDecision(latestDecision.id, newChoices);
+    } else {
+      narrativeStore.addDecision(sessionId, newChoices);
+    }
   } catch (error) {
     logger.warn(
       '[TurnResolver] Failed to replace choices after item use:',
