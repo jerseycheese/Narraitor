@@ -13,6 +13,7 @@ import { useLoreStore } from '../../state/loreStore';
 import { useGoalStore } from '../../state/goalStore';
 import { useWorldThreadStore } from '../../state/worldThreadStore';
 import { useNPCStore } from '../../state/npcStore';
+import { useSceneStore } from '../../state/sceneStore';
 import {
   isRecord,
   repairWorldAttribute,
@@ -64,6 +65,7 @@ const SECTION_COLLECTIONS: Record<string, { maps?: string[]; lists?: string[] }>
   },
   worldThreadState: { maps: ['threads', 'entities', 'sessionThreads'] },
   npcState: { maps: ['npcs', 'entities', 'worldNpcs'] },
+  sceneState: { maps: ['scenes'] },
 };
 
 interface GameStateExport {
@@ -79,6 +81,8 @@ interface GameStateExport {
   goalState?: unknown;
   worldThreadState?: unknown;
   npcState?: unknown;
+  /** Where each session's scene stands: location, who is present, beats done. */
+  sceneState?: unknown;
   /** The choice history the narrator reads, kept outside the stores. */
   playerDecisions?: PlayerDecision[];
 }
@@ -120,6 +124,7 @@ export async function exportGameState(): Promise<ExportResult> {
       goalState: useGoalStore.getState(),
       worldThreadState: useWorldThreadStore.getState(),
       npcState: useNPCStore.getState(),
+      sceneState: { scenes: useSceneStore.getState().scenes },
       playerDecisions: playerDecisionTracker.getAllDecisions(),
     };
 
@@ -221,6 +226,7 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
       snapshotStore(useGoalStore),
       snapshotStore(useWorldThreadStore),
       snapshotStore(useNPCStore),
+      snapshotStore(useSceneStore),
     ];
 
     if (validatedGameState.worldState) {
@@ -303,6 +309,10 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
 
     if (validatedGameState.npcState) {
       useNPCStore.setState(validatedGameState.npcState);
+    }
+
+    if (validatedGameState.sceneState) {
+      useSceneStore.setState(validatedGameState.sceneState);
     }
 
     // The tab may only learn another one saved first when these writes run.

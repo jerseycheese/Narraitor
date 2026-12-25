@@ -10,6 +10,7 @@ import { useInventoryStore } from '../../../state/inventoryStore';
 import { useLoreStore } from '../../../state/loreStore';
 import { useGoalStore } from '../../../state/goalStore';
 import { useNPCStore } from '../../../state/npcStore';
+import { useSceneStore } from '../../../state/sceneStore';
 import { useWorldStore } from '../../../state/worldStore';
 import { useJournalStore } from '../../../state/journalStore';
 import { useNarrativeStore } from '../../../state/narrativeStore';
@@ -72,6 +73,25 @@ describe('exportService full-state coverage', () => {
     expect((useLoreStore.getState().entities as any).l9).toEqual({ id: 'l9' });
     expect((useGoalStore.getState().entities as any).g9).toEqual({ id: 'g9' });
     expect((useNPCStore.getState().entities as any).n9).toEqual({ id: 'n9' });
+  });
+
+  it("keeps each session's scene through an export and import", async () => {
+    const scene = {
+      location: 'Harbor',
+      presentNpcIds: ['n1'],
+      completedBeats: [{ id: 'b1', text: 'Met the guard', turnIndex: 2 }],
+    };
+    useSceneStore.setState({ scenes: { s1: scene } });
+
+    const exported = await exportGameState();
+    useSceneStore.setState({ scenes: {} });
+    const fakeFile = {
+      text: async () => JSON.stringify(exported.data),
+    } as unknown as File;
+    const res = await importFromFile(fakeFile);
+
+    expect(res.success).toBe(true);
+    expect(useSceneStore.getState().scenes).toEqual({ s1: scene });
   });
 
   it('survives a JSON round-trip without clobbering inventory Set/Map fields', async () => {
