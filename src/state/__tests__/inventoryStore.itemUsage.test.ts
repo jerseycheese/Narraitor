@@ -1,6 +1,6 @@
 // Test inventory store item usage functionality
 // Verifies that using items correctly updates inventory state
-import { useInventoryStore } from '../inventoryStore';
+import { useInventoryStore, type InventoryStore } from '../inventoryStore';
 import { useCharacterStore } from '../characterStore';
 import { useWorldStore } from '../worldStore';
 describe('InventoryStore - Item Usage', () => {
@@ -272,6 +272,66 @@ describe('InventoryStore - Item Usage', () => {
       expect(result.wasConsumed).toBe(true);
       expect(result.remainingQuantity).toBe(1);
       expect(result.previousQuantity).toBe(2);
+    });
+  });
+
+  describe('Every save around an item use', () => {
+    const addPotions = (quantity: number) =>
+      useInventoryStore.getState().addItem(characterId, {
+        name: 'Health Potion',
+        stackable: true,
+        quantity,
+        categorization: {
+          categoryId: 'consumables',
+          source: 'manual',
+          classifiedAt: new Date().toISOString(),
+        },
+        acquisition: {
+          method: 'loot',
+          acquiredAt: new Date().toISOString(),
+          quantity,
+        },
+      });
+
+    /** The item's quantity in each save the action makes, 0 when it's gone. */
+    const savedQuantities = (itemId: string, action: () => void) => {
+      const { storage } = useInventoryStore.persist.getOptions();
+      const setItem = jest.spyOn(storage!, 'setItem');
+      try {
+        action();
+        return setItem.mock.calls.map(
+          ([, { state }]) =>
+            (state as Pick<InventoryStore, 'items'>).items[itemId]?.quantity ?? 0
+        );
+      } finally {
+        setItem.mockRestore();
+      }
+    };
+
+    it.each([1, 2, 3])('never saves a wrong count for a stack of %i', (quantity) => {
+      const itemId = addPotions(quantity);
+      const { useItem, undoItemUse, commitItemUse } = useInventoryStore.getState();
+
+      expect(savedQuantities(itemId, () => useItem(characterId, itemId))).toEqual([quantity]);
+      expect(savedQuantities(itemId, () => undoItemUse(itemId))).toEqual([quantity]);
+      useItem(characterId, itemId);
+      expect(savedQuantities(itemId, () => commitItemUse(itemId))).toEqual([quantity - 1]);
+    });
+
+    it('keeps only the unit in use when the rest of the stack is dropped', () => {
+      const itemId = addPotions(3);
+      const { useItem, removeItem } = useInventoryStore.getState();
+      useItem(characterId, itemId);
+
+      expect(savedQuantities(itemId, () => removeItem(characterId, itemId))).toEqual([1]);
+    });
+
+    it.each([1, 2, 3])('never saves a cleared stack of %i back', (quantity) => {
+      const itemId = addPotions(quantity);
+      const { useItem, clearCharacterInventory } = useInventoryStore.getState();
+      useItem(characterId, itemId);
+
+      expect(savedQuantities(itemId, () => clearCharacterInventory(characterId))).toEqual([0]);
     });
   });
 });
