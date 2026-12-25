@@ -17,6 +17,8 @@ const logger = new Logger('ResilientStorage');
 export enum StorageStatus {
   /** Using memory-only fallback */
   UNAVAILABLE = 'unavailable',
+  /** Saved data couldn't be read, so this visit uses memory and leaves it alone */
+  UNREADABLE = 'unreadable',
   /** Another tab saved newer data, so this one no longer writes */
   STALE = 'stale',
 }
@@ -98,7 +100,7 @@ export class ResilientStorageMiddleware {
       } catch (error) {
         logger.error('[Storage] IndexedDB read failed, switching to memory:', error);
         this.adapter = null;
-        this.onStatusChange(StorageStatus.UNAVAILABLE, {
+        this.onStatusChange(StorageStatus.UNREADABLE, {
           message: `IndexedDB read failed: ${error}`,
         });
       }

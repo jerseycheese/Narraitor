@@ -31,6 +31,8 @@ const storage = new ResilientStorageMiddleware({
 
 **Temporary failures**: Retries then recovers automatically when storage comes back
 
+**Saved data can't be read**: Uses memory for the rest of the visit so nothing on disk is overwritten, and asks the player to reload
+
 **Corruption**: Clears corrupted data and starts fresh (better than crashing)
 
 ## For Developers

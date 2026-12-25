@@ -25,6 +25,15 @@ export const StorageUnavailable: Story = {
   },
 };
 
+export const SavedDataUnreadable: Story = {
+  render: () => {
+    _setStorageStatusForTesting(StorageStatus.UNREADABLE, {
+      message: 'IndexedDB read failed',
+    });
+    return <StorageFallbackBanner />;
+  },
+};
+
 export const ChangedInAnotherTab: Story = {
   render: () => {
     _setStorageStatusForTesting(StorageStatus.STALE, {
