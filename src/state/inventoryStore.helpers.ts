@@ -164,6 +164,36 @@ type InventoryRecords = Pick<
   'items' | 'entities' | 'characterInventories'
 >;
 
+/** Removes items from the inventory, and from every character holding them. */
+export const withoutItems = (
+  state: InventoryRecords & Pick<InventoryStore, 'currentEntityId'>,
+  itemIds: EntityID[]
+) => {
+  const removedIds = new Set(itemIds);
+  const withoutRemoved = (records: Record<EntityID, InventoryItem>) =>
+    Object.fromEntries(
+      Object.entries(records).filter(([id]) => !removedIds.has(id))
+    );
+
+  return {
+    items: withoutRemoved(state.items),
+    entities: withoutRemoved(state.entities),
+    characterInventories: Object.fromEntries(
+      Object.entries(state.characterInventories)
+        .map(([characterId, ids]): [EntityID, EntityID[]] => [
+          characterId,
+          ids.filter((id) => !removedIds.has(id)),
+        ])
+        .filter(([, ids]) => ids.length > 0)
+    ),
+    currentEntityId:
+      state.currentEntityId && removedIds.has(state.currentEntityId)
+        ? null
+        : state.currentEntityId,
+    error: null,
+  };
+};
+
 /**
  * Puts the units taken by the given item uses back. Counts units rather than
  * restoring the old quantity, so a unit dropped in the meantime stays dropped.

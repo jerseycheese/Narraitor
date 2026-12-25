@@ -5,6 +5,7 @@ import {
   createEnsureCharacterInventory,
   createJournalEntryForAcquisition,
   validateNewItemData,
+  withoutItems,
 } from './inventoryStore.helpers';
 import type {
   InventoryItemAddPayload,
@@ -335,8 +336,10 @@ export const createCharacterInventoryActions = (
 
     clearCharacterInventory: (characterId: string) => {
       const itemIds = ensureCharacterInventory(characterId);
-      itemIds.forEach((itemId) => get().delete(itemId));
+      // One update, because each one is saved: a pending use that outlived its
+      // item would save the item back.
       set((state) => ({
+        ...withoutItems(state, itemIds),
         pendingItemUses: state.pendingItemUses.filter(
           (use) => use.characterId !== characterId
         ),

@@ -1,8 +1,10 @@
+import { getTimestamp } from '@/lib/utils';
 import { ErrorType, createStoreError } from '@/lib/utils/errorUtils';
 import { canEquipItem } from '@/lib/inventory/equippable';
 import {
   createEnsureCharacterInventory,
   withItemUsesUndone,
+  withoutItems,
 } from './inventoryStore.helpers';
 import type { InventoryStoreSet, InventoryStoreGet } from './inventoryStore.types';
 
@@ -90,19 +92,24 @@ export const createEquipmentActions = (
 
       if (shouldConsume) {
         wasConsumed = true;
-        // Recorded before the unit is taken, so no save in between misses it.
+        remainingQuantity = item.quantity - 1;
+        const remainingItem = {
+          ...item,
+          quantity: remainingQuantity,
+          updatedAt: getTimestamp(),
+        };
+        // Taking the unit and recording its use is one update, because each
+        // update is saved and half of this one would save a wrong count.
         set((current) => ({
+          ...(remainingQuantity === 0
+            ? withoutItems(current, [itemId])
+            : {
+                items: { ...current.items, [itemId]: remainingItem },
+                entities: { ...current.entities, [itemId]: remainingItem },
+                error: null,
+              }),
           pendingItemUses: [...current.pendingItemUses, { characterId, item }],
         }));
-        if (item.quantity === 1) {
-          // Remove the entire item
-          get().delete(itemId);
-          remainingQuantity = 0;
-        } else {
-          // Reduce quantity by 1
-          get().update(itemId, { quantity: item.quantity - 1 });
-          remainingQuantity = item.quantity - 1;
-        }
       }
 
       return {

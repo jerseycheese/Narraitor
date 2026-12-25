@@ -7,7 +7,7 @@ import {
 } from '@/types/inventory.types';
 import { generateUniqueId } from '../lib/utils/generateId';
 import { isValidCategory } from '@/lib/inventory/categories';
-import { validateNewItemData } from './inventoryStore.helpers';
+import { validateNewItemData, withoutItems } from './inventoryStore.helpers';
 import type {
   InventoryItemCreatePayload,
   InventoryStoreSet,
@@ -189,34 +189,7 @@ export const createInventoryCrudActions = (
       return;
     }
 
-    set((state) => {
-      const { [itemId]: _removedItem, ...remainingItems } = state.items;
-      const { [itemId]: _removedEntity, ...remainingEntities } =
-        state.entities;
-
-      // Remove item from all character inventories
-      const updatedCharacterInventories = {
-        ...state.characterInventories,
-      };
-      Object.keys(updatedCharacterInventories).forEach((characterId) => {
-        updatedCharacterInventories[characterId] =
-          updatedCharacterInventories[characterId].filter(
-            (id) => id !== itemId
-          );
-        if (updatedCharacterInventories[characterId].length === 0) {
-          delete updatedCharacterInventories[characterId];
-        }
-      });
-
-      return {
-        items: remainingItems,
-        entities: remainingEntities,
-        characterInventories: updatedCharacterInventories,
-        currentEntityId:
-          state.currentEntityId === itemId ? null : state.currentEntityId,
-        error: null,
-      };
-    });
+    set((state) => withoutItems(state, [itemId]));
   },
 
   setCurrent: (id: string | null) => {
