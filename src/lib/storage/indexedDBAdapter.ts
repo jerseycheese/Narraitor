@@ -27,8 +27,8 @@ function fingerprint(value: string): string {
  * 
  * This adapter implements a basic CRUD interface for persisting state in IndexedDB.
  * It follows a factory pattern with async initialization to prevent race conditions.
- * Operations fail silently instead of throwing, so the app keeps working when
- * persistence is unavailable — it just won't save.
+ * With no database to open, operations do nothing instead of throwing, so the
+ * app keeps working — it just won't save. Failed reads and writes reject.
  */
 export class IndexedDBAdapter {
   private dbName = 'narraitor-state';
@@ -100,7 +100,9 @@ export class IndexedDBAdapter {
   /**
    * Get an item from storage
    * @param key - The key to retrieve
-   * @returns Promise resolving to the stored value or null if not found
+   * @returns Promise resolving to the stored value or null if not found.
+   * Rejects when the read fails: a null here reads as "nothing saved", and the
+   * caller would then save its empty state over the player's data.
    */
   async getItem(key: string): Promise<string | null> {
     if (!this.db) {
@@ -112,7 +114,7 @@ export class IndexedDBAdapter {
     }
 
     try {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         const transaction = this.db!.transaction(
           [this.storeName],
           this.refuseStaleWrites ? 'readwrite' : 'readonly'
@@ -129,7 +131,7 @@ export class IndexedDBAdapter {
           this.recordRead(transaction, store, key, value, () => resolve(value));
         };
 
-        request.onerror = () => resolve(null);
+        request.onerror = () => reject(request.error);
       });
     } catch {
       return null;

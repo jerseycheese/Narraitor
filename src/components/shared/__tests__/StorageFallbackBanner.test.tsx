@@ -54,6 +54,17 @@ describe('StorageFallbackBanner', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
   });
 
+  it('tells the player to reload when saved data could not be read', () => {
+    _setStorageStatusForTesting(StorageStatus.UNREADABLE, null);
+
+    render(<StorageFallbackBanner />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn't read some of your saved data/i);
+    // A backup made now would be missing whatever didn't load.
+    expect(screen.queryByText(/export your data/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+  });
+
   it('reacts dynamically to storage status change events', () => {
     const { container } = render(<StorageFallbackBanner />);
     expect(container.firstChild).toBeNull();

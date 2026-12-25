@@ -41,7 +41,9 @@ export function createProviderStorage<T = unknown>(): PersistStorage<T> {
           const raw = await adapter.getItem(name);
           if (raw) return JSON.parse(raw) as StorageValue<T>;
         } catch {
-          // Fall through to localStorage.
+          // Use localStorage for the rest of the visit: a save here would
+          // replace the providers that couldn't be read.
+          adapterPromise = Promise.resolve(null);
         }
       }
       if (hasLocalStorage()) {

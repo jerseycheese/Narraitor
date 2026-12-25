@@ -161,7 +161,7 @@ describe('ResilientStorageMiddleware', () => {
       const result = await storage.getItem('test-key');
       expect(result).toBeNull();
       expect(mockNotificationCallback).toHaveBeenCalledWith(
-        StorageStatus.UNAVAILABLE,
+        StorageStatus.UNREADABLE,
         expect.objectContaining({
           message: expect.stringContaining('IndexedDB read failed'),
         })
