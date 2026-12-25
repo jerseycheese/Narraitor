@@ -24,6 +24,29 @@ describe('inferItemsLostFromNarrative', () => {
     ]);
   });
 
+  it('keeps items mentioned in a different sentence from the loss word', () => {
+    const inventory = [
+      createMockInventoryItem({ name: 'Lantern' }),
+      createMockInventoryItem({ name: 'Map' }),
+    ];
+    const result = inferItemsLostFromNarrative(
+      'Rain broke over the hills an hour ago. You raise your Lantern and check the Map against the ridge line.',
+      inventory
+    );
+
+    expect(result).toEqual([]);
+  });
+
+  it('does not match an item name inside a longer word', () => {
+    const inventory = [createMockInventoryItem({ name: 'Ale' })];
+    const result = inferItemsLostFromNarrative(
+      'The tale grows grim as you drop your guard.',
+      inventory
+    );
+
+    expect(result).toEqual([]);
+  });
+
   it('infers consumed items when verbs indicate usage', () => {
     const inventory = [createMockInventoryItem({ name: 'Health Potion', stackable: true, quantity: 3 })];
     const result = inferItemsLostFromNarrative(
