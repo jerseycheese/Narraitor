@@ -25,6 +25,13 @@ const detectLossReason = (text: string): ItemLossReason | undefined => {
   return undefined;
 };
 
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const mentionsName = (sentence: string, name: string): boolean =>
+  name.length > 1 &&
+  new RegExp(`(?<![a-z0-9])${escapeRegExp(name)}(?![a-z0-9])`).test(sentence);
+
 export const inferItemsLostFromNarrative = (
   content: string,
   inventory: InventoryItem[]
@@ -33,21 +40,32 @@ export const inferItemsLostFromNarrative = (
     return [];
   }
 
-  const normalizedContent = normalizeForMatch(content);
-  const reason = detectLossReason(normalizedContent);
+  // A loss word only counts for items named in the same sentence, so an
+  // unrelated "broke" or "offered" elsewhere in the passage cannot remove them.
+  const sentences = content
+    .split(/(?<=[.!?]["'”’)\]]*)\s+|\n+/)
+    .map(normalizeForMatch)
+    .filter(Boolean);
 
-  if (!reason) {
-    return [];
+  const losses = new Map<string, LostItemMetadata>();
+
+  for (const sentence of sentences) {
+    const reason = detectLossReason(sentence);
+    if (!reason) {
+      continue;
+    }
+
+    for (const item of inventory) {
+      if (losses.has(item.id) || !mentionsName(sentence, normalizeForMatch(item.name))) {
+        continue;
+      }
+      losses.set(item.id, {
+        name: item.name,
+        quantity: item.stackable ? 1 : item.quantity ?? 1,
+        lossReason: reason,
+      });
+    }
   }
 
-  return inventory
-    .filter((item) => {
-      const normalizedName = normalizeForMatch(item.name);
-      return normalizedName.length > 1 && normalizedContent.includes(normalizedName);
-    })
-    .map((item) => ({
-      name: item.name,
-      quantity: item.stackable ? 1 : item.quantity ?? 1,
-      lossReason: reason,
-    }));
+  return [...losses.values()];
 };
