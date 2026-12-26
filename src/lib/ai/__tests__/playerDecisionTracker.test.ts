@@ -38,6 +38,19 @@ describe('PlayerDecisionTracker - MVP Tests', () => {
       expect(worldDecisions[0].choiceType).toBe('helpful');
     });
 
+    test('finds decisions for a real-length session id', () => {
+      const worldId = 'world-' + 'a'.repeat(40);
+      const sessionId = `session-${worldId}-character-${'b'.repeat(30)}-1700000000000`;
+      expect(sessionId.length).toBeGreaterThan(50);
+
+      tracker.recordDecision('Test 1', 'Choice 1', 'helpful', sessionId, worldId);
+
+      expect(tracker.getSessionDecisions(sessionId)).toHaveLength(1);
+      expect(tracker.getWorldDecisions(worldId)).toHaveLength(1);
+      tracker.clearSessionDecisions(sessionId);
+      expect(tracker.getAllDecisions()).toHaveLength(0);
+    });
+
     test('isolates decisions by session in getRelevantDecisions', () => {
       tracker.recordDecision('Test 1', 'Choice 1', 'helpful', 'session-1', 'world-1');
       

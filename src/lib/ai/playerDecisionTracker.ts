@@ -205,8 +205,9 @@ export class PlayerDecisionTracker {
       prompt: cleanDecisionText(input.prompt, 500),
       choiceText: cleanDecisionText(input.choiceText, 300),
       choiceType: input.choiceType,
-      sessionId: cleanDecisionText(input.sessionId, 50),
-      worldId: cleanDecisionText(input.worldId, 50),
+      // Ids are compared for equality elsewhere, so they must never be cut short.
+      sessionId: input.sessionId,
+      worldId: input.worldId,
       context: sanitizedContext
     };
   }
