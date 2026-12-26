@@ -153,27 +153,12 @@ describe('worldAnalyzer', () => {
     );
   });
 
-  test('returns default suggestions on AI failure', async () => {
+  test('rejects on AI failure rather than returning a stock list', async () => {
     mockGenerateContent.mockRejectedValue(new Error('AI service unavailable'));
 
-    const result = await analyzeWorldDescription('Test description', 'player-key');
-
-    // Should return default suggestions
-    expect(result.attributes).toHaveLength(6);
-    expect(result.attributes[0].name).toBe('Strength');
-    expect(result.attributes[1].name).toBe('Intelligence');
-    expect(result.attributes[2].name).toBe('Agility');
-    expect(result.attributes[3].name).toBe('Charisma');
-    expect(result.attributes[4].name).toBe('Dexterity');
-    expect(result.attributes[5].name).toBe('Constitution');
-
-    expect(result.skills).toHaveLength(12);
-    expect(result.skills[0].name).toBe('Combat');
-    expect(result.skills[1].name).toBe('Stealth');
-    expect(result.skills[2].name).toBe('Perception');
-    expect(result.skills[3].name).toBe('Persuasion');
-    expect(result.skills[4].name).toBe('Investigation');
-    expect(result.skills[5].name).toBe('Athletics');
+    await expect(analyzeWorldDescription('Test description', 'player-key')).rejects.toThrow(
+      'AI service unavailable'
+    );
   });
 
   test('transforms AI response to correct format', async () => {
@@ -229,15 +214,18 @@ describe('worldAnalyzer', () => {
     );
   });
 
-  test('handles network errors gracefully', async () => {
+  test('rejects when no provider key is available', async () => {
+    await expect(analyzeWorldDescription('Test description', null)).rejects.toThrow(
+      'API key is not configured'
+    );
+    expect(mockGenerateContent).not.toHaveBeenCalled();
+  });
+
+  test('rejects on network errors', async () => {
     mockGenerateContent.mockRejectedValue(new Error('Network error'));
 
-    const result = await analyzeWorldDescription('Test description', 'player-key');
-
-    // Should not throw, should return defaults
-    expect(result.attributes).toBeDefined();
-    expect(result.skills).toBeDefined();
-    expect(result.attributes.length).toBeGreaterThan(0);
-    expect(result.skills.length).toBeGreaterThan(0);
+    await expect(analyzeWorldDescription('Test description', 'player-key')).rejects.toThrow(
+      'Network error'
+    );
   });
 });
