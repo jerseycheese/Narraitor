@@ -128,27 +128,12 @@ describe('worldAnalyzer - AI Suggestions', () => {
       expect(result.skills[0].name).toBe('Hacking');
     });
 
-    it('should provide default suggestions when AI fails', async () => {
-      const worldDescription = 'A unique world';
-      
-      // Simulate AI failure
+    it('should reject when AI fails instead of returning a stock list', async () => {
       mockGenerateContent.mockRejectedValue(new Error('AI service unavailable'));
 
-      const result = await analyzeWorldDescription(worldDescription, 'player-key');
-
-      // Should return default suggestions
-      expect(result.attributes.length).toBeGreaterThan(0);
-      expect(result.skills.length).toBeGreaterThan(0);
-      
-      // Check for some expected default attributes
-      const attributeNames = result.attributes.map(a => a.name);
-      expect(attributeNames).toContain('Strength');
-      expect(attributeNames).toContain('Intelligence');
-      
-      // Check for some expected default skills
-      const skillNames = result.skills.map(s => s.name);
-      expect(skillNames).toContain('Combat');
-      expect(skillNames).toContain('Stealth');
+      await expect(analyzeWorldDescription('A unique world', 'player-key')).rejects.toThrow(
+        'AI service unavailable'
+      );
     });
 
     it('should handle malformed JSON responses', async () => {
@@ -159,11 +144,7 @@ describe('worldAnalyzer - AI Suggestions', () => {
 
       mockGenerateContent.mockResolvedValue(mockAIResponse);
 
-      const result = await analyzeWorldDescription(worldDescription, 'player-key');
-
-      // Should fall back to default suggestions
-      expect(result.attributes.length).toBeGreaterThan(0);
-      expect(result.skills.length).toBeGreaterThan(0);
+      await expect(analyzeWorldDescription(worldDescription, 'player-key')).rejects.toThrow();
     });
 
     it('should set accepted property to true for all suggestions', async () => {
