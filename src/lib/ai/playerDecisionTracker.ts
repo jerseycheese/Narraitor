@@ -16,6 +16,8 @@ import {
   type SimpleNarrativeContext
 } from './simpleDecisionRelevance';
 
+import { getStorageStatus } from '@/state/persistence';
+import { StorageStatus } from '@/lib/storage/resilientStorage';
 import Logger from '@/lib/utils/logger';
 const logger = new Logger('PlayerDecisionTracker');
 
@@ -418,6 +420,8 @@ export class PlayerDecisionTracker {
    * Saves decisions to storage
    */
   private saveDecisions(): boolean {
+    // A tab that has stopped saving must not overwrite what another tab saved.
+    if (getStorageStatus() === StorageStatus.STALE) return false;
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         localStorage.setItem(this.config.storageKey, JSON.stringify(this.decisions));
