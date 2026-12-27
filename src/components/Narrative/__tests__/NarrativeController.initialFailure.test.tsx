@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 
 import { NarrativeController } from '../NarrativeController';
 import { useNarrativeStore } from '@/state/narrativeStore';
@@ -44,7 +44,9 @@ jest.mock('@/state/npcStore', () => ({ useNPCStore: jest.fn() }));
 
 jest.mock('../NarrativeHistory', () => ({
   NarrativeHistory: ({ error }: { error?: string }) => (
-    <div data-testid="narrative-history">{error}</div>
+    <div data-testid="narrative-history">
+      {error && <span data-testid="error-message">{error}</span>}
+    </div>
   ),
 }));
 
@@ -98,5 +100,57 @@ describe('NarrativeController - failed first scene', () => {
     expect(state.generationError).toEqual(
       expect.objectContaining({ retryable: true })
     );
+  });
+
+  it('shows the error, then generates the first scene on retry', async () => {
+    const renderController = (retryToken: number, onNarrativeGenerated: jest.Mock) => (
+      <ToastProvider>
+        <NarrativeController
+          worldId="test-world"
+          sessionId="test-session"
+          triggerGeneration={true}
+          generateChoices={false}
+          retryToken={retryToken}
+          onNarrativeGenerated={onNarrativeGenerated}
+        />
+      </ToastProvider>
+    );
+    const onNarrativeGenerated = jest.fn();
+
+    let view: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(renderController(0, onNarrativeGenerated));
+    });
+
+    expect(screen.getByTestId('error-message')).toBeInTheDocument();
+    expect(onNarrativeGenerated).not.toHaveBeenCalled();
+
+    const { resolveInitialTurn } = jest.requireMock(
+      '@/lib/narrative/turnResolver'
+    );
+    const segment = {
+      id: 'segment-first',
+      sessionId: 'test-session',
+      worldId: 'test-world',
+      content: 'The real opening scene.',
+      type: 'scene',
+      metadata: { tags: [] },
+      timestamp: new Date(),
+      characterIds: [],
+    };
+    (resolveInitialTurn as jest.Mock).mockResolvedValue({
+      status: 'settled',
+      segment,
+      snapshot: {},
+      isFatal: false,
+      isEnding: false,
+    });
+
+    await act(async () => {
+      view.rerender(renderController(1, onNarrativeGenerated));
+    });
+
+    expect(onNarrativeGenerated).toHaveBeenCalledWith(segment);
+    expect(screen.queryByTestId('error-message')).not.toBeInTheDocument();
   });
 });
