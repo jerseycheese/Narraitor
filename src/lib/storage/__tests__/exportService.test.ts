@@ -249,6 +249,31 @@ describe('exportService full-state coverage', () => {
     expect(localStorage.getItem('narraitor_player_decisions')).toContain('Knock');
   });
 
+  it('does not report success when saving falls back to memory mid-import', async () => {
+    _setStorageStatusForTesting(null);
+    const storage = await getResilientStorage();
+    const write = jest
+      .spyOn(storage, 'setItem')
+      .mockImplementation(async () => _setStorageStatusForTesting(StorageStatus.UNAVAILABLE));
+    const payload = {
+      version: '1.0.0',
+      exportedAt: '2026-01-01T00:00:00.000Z',
+      worldState: {},
+      characterState: {},
+      sessionState: {},
+      inventoryState: { items: { i9: { id: 'i9' } } },
+    };
+
+    const res = await importFromFile({
+      text: async () => JSON.stringify(payload),
+    } as unknown as File);
+
+    expect(res.success).toBe(false);
+    expect(res.error).toMatch(/ran out of space/);
+    write.mockRestore();
+    _setStorageStatusForTesting(null);
+  });
+
   it.each(['already stopped saving', 'finds out while importing'])(
     'reports that nothing was imported when the tab %s',
     async (when) => {

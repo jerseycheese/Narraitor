@@ -35,6 +35,9 @@ const COMPATIBLE_VERSIONS = ['1.0.0'];
 const STALE_TAB_ERROR =
   'Nothing was imported because another tab has newer changes. Reload this page, then import again.';
 
+const UNSAVED_IMPORT_ERROR =
+  'This browser ran out of space while saving, so only part of the backup was saved. Free up some space, reload this page, then import the backup again.';
+
 // The collections each store reads back. A wrong shape here can replace good
 // data without throwing, so it has to be refused before any write.
 const SECTION_COLLECTIONS: Record<string, { maps?: string[]; lists?: string[] }> = {
@@ -211,7 +214,8 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
     const validatedGameState = gameState as GameStateExport;
 
     // A tab that has stopped saving would only change what it shows.
-    if (getStorageStatus() === StorageStatus.STALE) {
+    const statusBeforeImport = getStorageStatus();
+    if (statusBeforeImport === StorageStatus.STALE) {
       return { success: false, error: STALE_TAB_ERROR };
     }
 
@@ -316,9 +320,20 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
     }
 
     // The tab may only learn another one saved first when these writes run.
-    if ((await settleStorageWrites()) === StorageStatus.STALE) {
+    const settledStatus = await settleStorageWrites();
+    if (settledStatus === StorageStatus.STALE) {
       restoreStores.forEach((restore) => restore());
       return { success: false, error: STALE_TAB_ERROR };
+    }
+
+    // A write that fails falls back to memory without throwing, so the stores
+    // saved before it are on disk and the rest are not. Putting the stores back
+    // would only change what this tab shows, so they stay as imported.
+    if (
+      settledStatus === StorageStatus.UNAVAILABLE &&
+      statusBeforeImport !== StorageStatus.UNAVAILABLE
+    ) {
+      return { success: false, error: UNSAVED_IMPORT_ERROR };
     }
 
     // Saved last, because localStorage has no stale-tab check of its own.
