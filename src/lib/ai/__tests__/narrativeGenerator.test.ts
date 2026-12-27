@@ -352,6 +352,16 @@ describe('NarrativeGenerator', () => {
       );
     });
 
+    it('rethrows the client error so a 429 can be classified', async () => {
+      mockGeminiClient.generateContent.mockRejectedValue(
+        new Error('429 Too Many Requests')
+      );
+
+      await expect(
+        narrativeGenerator.generateInitialScene('world-123', ['char-1'])
+      ).rejects.toThrow('429 Too Many Requests');
+    });
+
     it('attaches prompt debug info when isDebugInfoEnabled is true', async () => {
       (isDebugInfoEnabled as jest.Mock).mockReturnValue(true);
 

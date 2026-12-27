@@ -414,7 +414,9 @@ export class NarrativeGenerator {
       return result;
     } catch (error) {
       logger.error('Failed to generate initial scene', { error });
-      throw new Error('Failed to generate initial scene');
+      // The play screen classifies the failure from the error text (429,
+      // missing key), so keep the original error.
+      throw error;
     }
   }
 

@@ -130,7 +130,6 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
   }, [onStreamingPreviewChange]);
 
   // Access store methods in a way that works with testing
-  const addSegment = useNarrativeStore((state) => state.addSegment);
   const getSessionSegments = useNarrativeStore(
     (state) => state.getSessionSegments
   );
@@ -141,32 +140,6 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
     (state) => state.clearGenerationError
   );
   const hasHydrated = useNarrativeStore((state) => state._hasHydrated);
-
-  /**
-   * addSegment applies the sanitization and dedupe gate, so the passage it
-   * kept is the one the player must read. Taking the content back from the
-   * store keeps a single gate: local state, the journal callback and ending
-   * detection all read the same string the store holds, and there is no
-   * second copy of the gating logic here to drift from it.
-   */
-  const storeSegmentAndTakeGated = useCallback(
-    (segment: NarrativeSegment): NarrativeSegment => {
-      const storedSegmentId = addSegment(sessionId, {
-        content: segment.content,
-        type: segment.type,
-        characterIds: segment.characterIds || [],
-        metadata: segment.metadata,
-        worldId: segment.worldId,
-        updatedAt: segment.updatedAt,
-        timestamp: segment.timestamp,
-      });
-
-      const stored = useNarrativeStore.getState().segments[storedSegmentId];
-
-      return stored ? { ...segment, content: stored.content } : segment;
-    },
-    [addSegment, sessionId]
-  );
 
   // The fatal-outcome tag lands on a segment after the post-segment
   // extraction reads a death in the prose, seconds after the segment itself,
@@ -307,6 +280,9 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
     // Reset state when session changes
     setProcessedChoices(new Set());
     setError(null);
+    // generationError is one store-wide value with no session id, so another
+    // story's failure must not show up here.
+    clearGenerationError();
 
     // Set mounted flag
     mountedRef.current = true;
@@ -523,6 +499,7 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
 
       setIsLoading(true);
       setError(null);
+      clearGenerationError();
       resetStreamingPreview();
 
       // The abort signal propagates through the resolver to the underlying
@@ -592,9 +569,12 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
       } else if (turnResult.isEnding) {
         onChoicesGenerated?.({ id: '', prompt: '', options: [] });
       }
-    } catch {
+    } catch (err) {
       // A deleted story gets no fallback scene and no error.
       if (isStoryDeleted()) return;
+      // A controller the player already left must not set the shared error
+      // over whatever story is open now.
+      if (!mountedRef.current) return;
       // Error generating initial narrative (timeout, abort, network, etc.).
       try {
         const alreadyCommitted = getSessionSegments(sessionId);
@@ -607,43 +587,15 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
           }
           setGenerationError(PARTIAL_RECONCILIATION_ERROR);
         } else {
-          const now = new Date();
-          const segmentId = `seg-${worldId}-fallback-${Date.now()}`;
-          const fallbackSegment: NarrativeSegment = {
-            id: segmentId,
-            content:
-              'The adventure begins. You find yourself at the edge of a new journey. What will you do next?',
-            type: 'scene',
-            characterIds: [],
-            metadata: {
-              characterIds: [],
-              location: 'Starting Location',
-              tags: ['intro', 'fallback'],
-            },
-            sessionId,
-            worldId,
-            timestamp: now,
-            createdAt: now.toISOString(),
-            updatedAt: now.toISOString(),
-          };
-
-          const gatedFallback = storeSegmentAndTakeGated(fallbackSegment);
-          setSegments((prev) => [...prev, gatedFallback]);
-
-          if (onNarrativeGenerated) {
-            onNarrativeGenerated(gatedFallback);
-          }
-
-          if (generateChoices && !isSessionEndingSegment(gatedFallback)) {
-            const fallbackSnapshot = assembleSessionSnapshot(sessionId, {
-              worldId,
-              characterId: characterId ?? '',
-            });
-            generatePlayerChoices(fallbackSnapshot);
-          }
+          // Nothing is stored: a stock opening saved here would be resumed
+          // as the real first scene and generation would never run again.
+          // Leaving the story empty lets Retry or a reload generate it.
+          setError(
+            'Unable to generate the opening scene. Please check your connection and try again.'
+          );
+          setGenerationError(getNarrativeError(err as Error));
         }
       } catch (error) {
-        // Surface the original error if fallback insert also fails
         setError(getNarrativeError(error as Error).message);
       }
     } finally {

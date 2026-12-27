@@ -419,7 +419,39 @@ const ActiveGameSession: React.FC<ActiveGameSessionProps> = ({
       <>
         {narrativeController}
         <div className="manuscript-loading-shell">
-          <GameSessionSkeleton />
+          {generationError ? (
+            // A failed opening leaves zero segments, so the choices column
+            // that normally shows this error is never mounted.
+            <div
+              className={`manuscript-generation-error${
+                generationError.retryable ? '' : ' manuscript-generation-error-terminal'
+              }`}
+              role="alert"
+            >
+              <p className="manuscript-generation-error-title">
+                {generationError.title}
+              </p>
+              <p className="manuscript-generation-error-message">
+                {generationError.message}
+              </p>
+              {generationError.suggestion && (
+                <p className="manuscript-generation-error-suggestion">
+                  {generationError.suggestion}
+                </p>
+              )}
+              {generationError.retryable && (
+                <button
+                  type="button"
+                  className="manuscript-generation-error-retry"
+                  onClick={handleRetryGeneration}
+                >
+                  {generationError.retryLabel}
+                </button>
+              )}
+            </div>
+          ) : (
+            <GameSessionSkeleton />
+          )}
         </div>
       </>
     );

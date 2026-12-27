@@ -121,6 +121,7 @@ describe('ActiveGameSession — controller mount and callback lifecycle (#2232)'
       },
       getSessionDecisions: () => [],
       addSegment: jest.fn(),
+      clearGenerationError: jest.fn(),
     };
 
     (useNarrativeStore as unknown as jest.Mock).mockImplementation((selector) =>
