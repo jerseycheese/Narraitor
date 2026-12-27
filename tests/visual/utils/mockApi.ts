@@ -11,6 +11,34 @@ const delay = async (milliseconds: number): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, milliseconds));
 };
 
+const MOCK_SCENE_TEXT =
+  'Rain pelts the neon-soaked streets as you crouch behind a hover-car. The building looms ahead, its security algorithms pulsing like a digital heartbeat.';
+
+const MOCK_CHOICES_TEXT = `Decision Weight: [minor]
+Context Summary: A tense moment outside the building.
+Decision: What do you do?
+
+1. [Neutral] Proceed with caution
+Hint: A balanced approach
+2. [Chaotic] Rush forward boldly
+Hint: High risk, high reward
+3. [Lawful] Retreat and reassess
+Hint: Play it safe`;
+
+/**
+ * Builds the NDJSON stream /api/narrative/generate sends: delta lines, then a
+ * done line carrying the full content.
+ */
+const ndjsonNarrativeResponse = (content: string) => ({
+  status: 200,
+  contentType: 'application/x-ndjson',
+  body:
+    [
+      JSON.stringify({ delta: content }),
+      JSON.stringify({ done: true, content, finishReason: 'STOP' }),
+    ].join('\n') + '\n',
+});
+
 /**
  * Mock API endpoints for deterministic visual tests
  *
@@ -41,23 +69,7 @@ export async function mockApiEndpoints(
       '🚫 Intercepted narrative generation API call - using mock data'
     );
     await delay(narrativeDelayMs);
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        segment: {
-          id: 'segment-mock-1',
-          content:
-            'Rain pelts the neon-soaked streets as you crouch behind a hover-car. The building looms ahead, its security algorithms pulsing like a digital heartbeat.',
-          type: 'scene',
-          characterIds: [],
-          metadata: {
-            mood: 'tense',
-            location: 'City streets',
-          },
-        },
-      }),
-    });
+    await route.fulfill(ndjsonNarrativeResponse(MOCK_SCENE_TEXT));
   });
 
   // Mock choice generation endpoint
@@ -70,26 +82,8 @@ export async function mockApiEndpoints(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        choices: [
-          {
-            id: 'option-1',
-            text: 'Proceed with caution',
-            alignment: 'neutral',
-            hint: 'A balanced approach',
-          },
-          {
-            id: 'option-2',
-            text: 'Rush forward boldly',
-            alignment: 'chaotic',
-            hint: 'High risk, high reward',
-          },
-          {
-            id: 'option-3',
-            text: 'Retreat and reassess',
-            alignment: 'lawful',
-            hint: 'Play it safe',
-          },
-        ],
+        content: MOCK_CHOICES_TEXT,
+        finishReason: 'STOP',
       }),
     });
   });
@@ -260,19 +254,7 @@ export async function mockNarrativeResponse(
   response: { content: string; type: string }
 ): Promise<void> {
   await page.route('**/api/narrative/generate', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        segment: {
-          id: 'segment-custom',
-          content: response.content,
-          type: response.type,
-          characterIds: [],
-          metadata: {},
-        },
-      }),
-    });
+    await route.fulfill(ndjsonNarrativeResponse(response.content));
   });
 }
 
