@@ -91,6 +91,7 @@ export class PlayerDecisionTracker {
       context: validatedData.context
     };
 
+    this.loadDecisions();
     this.decisions.unshift(decision);
     this.trimDecisions();
     this.saveDecisions();
@@ -107,6 +108,7 @@ export class PlayerDecisionTracker {
       throw new Error(`Invalid choice type: ${choiceType}`);
     }
 
+    this.loadDecisions();
     const decision = this.decisions.find(d => d.id === id);
     if (!decision) {
       return false;
@@ -278,11 +280,13 @@ export class PlayerDecisionTracker {
   }
 
   clearSessionDecisions(sessionId: EntityID): void {
+    this.loadDecisions();
     this.decisions = this.decisions.filter(decision => decision.sessionId !== sessionId);
     this.saveDecisions();
   }
 
   clearWorldDecisions(worldId: EntityID): void {
+    this.loadDecisions();
     this.decisions = this.decisions.filter(decision => decision.worldId !== worldId);
     this.saveDecisions();
   }
@@ -393,7 +397,8 @@ export class PlayerDecisionTracker {
   }
 
   /**
-   * Loads decisions from storage
+   * Loads decisions from storage. Another tab may have saved since the last
+   * load, so every change starts from a fresh read instead of this tab's copy.
    */
   private loadDecisions(): void {
     try {

@@ -258,4 +258,21 @@ describe('PlayerDecisionTracker - MVP Tests', () => {
       }).toThrow('Invalid choice type: invalid-type');
     });
   });
+
+  describe('two tabs sharing one storage', () => {
+    test('a choice in an older tab keeps the history a newer tab saved', () => {
+      const config = { storageKey: 'test_narraitor_decisions_tabs' };
+      localStorage.removeItem(config.storageKey);
+      const olderTab = new PlayerDecisionTracker(config);
+      const newerTab = new PlayerDecisionTracker(config);
+
+      for (let i = 1; i <= 3; i++) {
+        newerTab.recordDecision(`Prompt ${i}`, `Choice ${i}`, 'helpful', 'session-1', 'world-1');
+      }
+      olderTab.recordDecision('Prompt 4', 'Choice 4', 'helpful', 'session-1', 'world-1');
+
+      const reloaded = new PlayerDecisionTracker(config);
+      expect(reloaded.getAllDecisions()).toHaveLength(4);
+    });
+  });
 });
