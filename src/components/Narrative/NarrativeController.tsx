@@ -280,6 +280,9 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
     // Reset state when session changes
     setProcessedChoices(new Set());
     setError(null);
+    // generationError is one store-wide value with no session id, so another
+    // story's failure must not show up here.
+    clearGenerationError();
 
     // Set mounted flag
     mountedRef.current = true;
@@ -569,6 +572,9 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
     } catch (err) {
       // A deleted story gets no fallback scene and no error.
       if (isStoryDeleted()) return;
+      // A controller the player already left must not set the shared error
+      // over whatever story is open now.
+      if (!mountedRef.current) return;
       // Error generating initial narrative (timeout, abort, network, etc.).
       try {
         const alreadyCommitted = getSessionSegments(sessionId);

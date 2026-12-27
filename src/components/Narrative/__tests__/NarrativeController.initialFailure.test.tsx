@@ -102,6 +102,41 @@ describe('NarrativeController - failed first scene', () => {
     );
   });
 
+  it('does not carry the error into another story that already has scenes', async () => {
+    const renderFor = (sessionId: string) => (
+      <ToastProvider>
+        <NarrativeController
+          worldId="test-world"
+          sessionId={sessionId}
+          triggerGeneration={true}
+          generateChoices={false}
+        />
+      </ToastProvider>
+    );
+
+    let view: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(renderFor('story-a'));
+    });
+    expect(useNarrativeStore.getState().generationError).not.toBeNull();
+
+    useNarrativeStore.getState().addSegment('story-b', {
+      worldId: 'test-world',
+      content: 'Story B is under way.',
+      type: 'scene',
+      metadata: { tags: [] },
+      timestamp: new Date(),
+      characterIds: [],
+    } as never);
+
+    await act(async () => {
+      view.rerender(renderFor('story-b'));
+    });
+
+    expect(useNarrativeStore.getState().generationError).toBeNull();
+    expect(screen.queryByTestId('error-message')).not.toBeInTheDocument();
+  });
+
   it('shows the error, then generates the first scene on retry', async () => {
     const renderController = (retryToken: number, onNarrativeGenerated: jest.Mock) => (
       <ToastProvider>
