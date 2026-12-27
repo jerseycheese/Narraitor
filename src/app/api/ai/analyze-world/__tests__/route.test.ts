@@ -5,8 +5,8 @@
 /**
  * The interesting behavior on this path is downstream of the model's string:
  * the analyzer recovers JSON out of fences or prose, then fills in the bounds
- * and base values the wizard needs, and falls back to a default set when none
- * of that works. The client is faked so all of that runs for real.
+ * and base values the wizard needs, and reports an error when none of that
+ * works. The client is faked so all of that runs for real.
  *
  * `fetch` would be the wrong seam: `createDefaultGeminiClient` returns a canned
  * mock under the test runner, so nothing on this route ever reaches the
@@ -108,18 +108,15 @@ describe('POST /api/ai/analyze-world', () => {
     ]);
   });
 
-  it('serves the default suggestion set when the model returns nothing usable', async () => {
+  it('reports an error when the model returns nothing usable', async () => {
     respondWith('I would rather not answer that.');
 
     const response = await POST(
       analyzeRequest({ description: 'A duelling culture built on debt and honour.' })
     );
-    const data = await response.json();
 
-    // The wizard always gets something to work with rather than an error page.
-    expect(response.status).toBe(200);
-    expect(data.attributes.map((a: { name: string }) => a.name)).toContain('Strength');
-    expect(data.skills.map((s: { name: string }) => s.name)).toContain('Perception');
+    // A stock list must not pass as a successful analysis; the wizard labels its own starter list.
+    expect(response.status).toBe(500);
   });
 
   it('returns 500 when the body is not JSON', async () => {
