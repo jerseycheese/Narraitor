@@ -16,6 +16,8 @@ import {
   type SimpleNarrativeContext
 } from './simpleDecisionRelevance';
 
+import { getStorageStatus } from '@/state/persistence';
+import { StorageStatus } from '@/lib/storage/resilientStorage';
 import Logger from '@/lib/utils/logger';
 const logger = new Logger('PlayerDecisionTracker');
 
@@ -91,6 +93,7 @@ export class PlayerDecisionTracker {
       context: validatedData.context
     };
 
+    this.loadDecisions();
     this.decisions.unshift(decision);
     this.trimDecisions();
     this.saveDecisions();
@@ -107,6 +110,7 @@ export class PlayerDecisionTracker {
       throw new Error(`Invalid choice type: ${choiceType}`);
     }
 
+    this.loadDecisions();
     const decision = this.decisions.find(d => d.id === id);
     if (!decision) {
       return false;
@@ -278,11 +282,13 @@ export class PlayerDecisionTracker {
   }
 
   clearSessionDecisions(sessionId: EntityID): void {
+    this.loadDecisions();
     this.decisions = this.decisions.filter(decision => decision.sessionId !== sessionId);
     this.saveDecisions();
   }
 
   clearWorldDecisions(worldId: EntityID): void {
+    this.loadDecisions();
     this.decisions = this.decisions.filter(decision => decision.worldId !== worldId);
     this.saveDecisions();
   }
@@ -393,7 +399,8 @@ export class PlayerDecisionTracker {
   }
 
   /**
-   * Loads decisions from storage
+   * Loads decisions from storage. Another tab may have saved since the last
+   * load, so every change starts from a fresh read instead of this tab's copy.
    */
   private loadDecisions(): void {
     try {
@@ -413,6 +420,8 @@ export class PlayerDecisionTracker {
    * Saves decisions to storage
    */
   private saveDecisions(): boolean {
+    // A tab that has stopped saving must not overwrite what another tab saved.
+    if (getStorageStatus() === StorageStatus.STALE) return false;
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         localStorage.setItem(this.config.storageKey, JSON.stringify(this.decisions));

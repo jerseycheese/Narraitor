@@ -5,6 +5,11 @@
 
 import { PlayerDecisionTracker } from '../playerDecisionTracker';
 import { ChoiceTypePreference } from '@/types/personalization.types';
+import { StorageStatus } from '@/lib/storage/resilientStorage';
+import {
+  _resetStorageStatusForTesting,
+  _setStorageStatusForTesting,
+} from '@/state/persistence';
 
 describe('PlayerDecisionTracker - MVP Tests', () => {
   let tracker: PlayerDecisionTracker;
@@ -256,6 +261,44 @@ describe('PlayerDecisionTracker - MVP Tests', () => {
       expect(() => {
         tracker.updateDecisionChoiceType(decision.id, 'invalid-type' as ChoiceTypePreference);
       }).toThrow('Invalid choice type: invalid-type');
+    });
+  });
+
+  describe('two tabs sharing one storage', () => {
+    test('a choice in an older tab keeps the history a newer tab saved', () => {
+      const config = { storageKey: 'test_narraitor_decisions_tabs' };
+      localStorage.removeItem(config.storageKey);
+      const olderTab = new PlayerDecisionTracker(config);
+      const newerTab = new PlayerDecisionTracker(config);
+
+      for (let i = 1; i <= 3; i++) {
+        newerTab.recordDecision(`Prompt ${i}`, `Choice ${i}`, 'helpful', 'session-1', 'world-1');
+      }
+      olderTab.recordDecision('Prompt 4', 'Choice 4', 'helpful', 'session-1', 'world-1');
+
+      const reloaded = new PlayerDecisionTracker(config);
+      expect(reloaded.getAllDecisions()).toHaveLength(4);
+    });
+
+    test('a tab that has stopped saving does not write the choice history', () => {
+      const config = { storageKey: 'test_narraitor_decisions_stopped' };
+      localStorage.removeItem(config.storageKey);
+      const olderTab = new PlayerDecisionTracker(config);
+      const newerTab = new PlayerDecisionTracker(config);
+
+      for (let i = 1; i <= 3; i++) {
+        newerTab.recordDecision(`Prompt ${i}`, `Choice ${i}`, 'helpful', 'session-1', 'world-1');
+      }
+      _setStorageStatusForTesting(StorageStatus.STALE);
+      try {
+        olderTab.recordDecision('Prompt 4', 'Choice 4', 'helpful', 'session-1', 'world-1');
+        olderTab.clearSessionDecisions('session-1');
+      } finally {
+        _resetStorageStatusForTesting();
+      }
+
+      const reloaded = new PlayerDecisionTracker(config);
+      expect(reloaded.getAllDecisions()).toHaveLength(3);
     });
   });
 });
