@@ -2740,7 +2740,7 @@
 }
 
 .world-detail-npc {
-  --world-detail-npc-avatar-size: 3.5rem;
+  --world-detail-npc-avatar-size: 5rem;
   display: grid;
   grid-template-columns: var(--world-detail-npc-avatar-size) 1fr;
   align-items: start;
