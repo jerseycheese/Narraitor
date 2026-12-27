@@ -496,6 +496,7 @@ export const NarrativeController: React.FC<NarrativeControllerProps> = ({
 
       setIsLoading(true);
       setError(null);
+      clearGenerationError();
       resetStreamingPreview();
 
       // The abort signal propagates through the resolver to the underlying
