@@ -36,7 +36,7 @@ const STALE_TAB_ERROR =
   'Nothing was imported because another tab has newer changes. Reload this page, then import again.';
 
 const UNSAVED_IMPORT_ERROR =
-  'This browser could not finish saving the backup, so some or all of it was not saved. Free up some space, reload this page, then import the backup again.';
+  'This browser could not finish saving the backup, so some or all of it may not be on disk. This page still shows your earlier data, but reloading may show a mix. Free up some space, reload this page, then import the backup again.';
 
 // The collections each store reads back. A wrong shape here can replace good
 // data without throwing, so it has to be refused before any write.
@@ -328,9 +328,11 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
 
     // A write that fails falls back to memory without throwing, so the stores
     // saved before it are on disk and the rest are not. Storage that was already
-    // in memory before the import saves nothing at all. Putting the stores back
-    // would only change what this tab shows, so they stay as imported.
+    // in memory before the import saves nothing at all. The stores go back so
+    // this tab shows the earlier data. Disk can't be put back from here: the
+    // failed write dropped the storage adapter, so later writes only reach memory.
     if (settledStatus === StorageStatus.UNAVAILABLE) {
+      restoreStores.forEach((restore) => restore());
       return { success: false, error: UNSAVED_IMPORT_ERROR };
     }
 

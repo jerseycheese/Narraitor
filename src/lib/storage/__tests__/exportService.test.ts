@@ -265,6 +265,7 @@ describe('exportService full-state coverage', () => {
   });
 
   it('does not report success when saving falls back to memory mid-import', async () => {
+    useInventoryStore.setState({ items: { keep: { id: 'keep' } } } as any);
     _setStorageStatusForTesting(null);
     const storage = await getResilientStorage();
     const write = jest
@@ -284,12 +285,14 @@ describe('exportService full-state coverage', () => {
     } as unknown as File);
 
     expect(res.success).toBe(false);
-    expect(res.error).toMatch(/some or all of it was not saved/);
+    expect(res.error).toMatch(/some or all of it may not be on disk/);
+    expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
     write.mockRestore();
     _setStorageStatusForTesting(null);
   });
 
   it('does not report success when storage was already in memory before the import', async () => {
+    useInventoryStore.setState({ items: { keep: { id: 'keep' } } } as any);
     _setStorageStatusForTesting(StorageStatus.UNAVAILABLE);
     playerDecisionTracker.clearDecisions();
     const payload = {
@@ -307,7 +310,8 @@ describe('exportService full-state coverage', () => {
     } as unknown as File);
 
     expect(res.success).toBe(false);
-    expect(res.error).toMatch(/some or all of it was not saved/);
+    expect(res.error).toMatch(/some or all of it may not be on disk/);
+    expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
     expect(playerDecisionTracker.getAllDecisions()).toEqual([]);
     _setStorageStatusForTesting(null);
   });
