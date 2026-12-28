@@ -100,6 +100,20 @@ export const validateLossReason = (
     : undefined;
 };
 
+/**
+ * Models sometimes quote a count ("3"). Inventory math adds counts with `+`, so
+ * anything but a positive whole number is dropped and the default of 1 applies.
+ */
+export const validateItemQuantity = (quantity: unknown): number | undefined => {
+  const count =
+    typeof quantity === 'string' && quantity.trim() !== ''
+      ? Number(quantity)
+      : quantity;
+  return typeof count === 'number' && Number.isInteger(count) && count > 0
+    ? count
+    : undefined;
+};
+
 export const getMoodForGenre = (
   genre?: string | null
 ): 'neutral' | 'tense' | 'mysterious' | 'relaxed' | 'action' | 'emotional' => {

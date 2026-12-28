@@ -272,3 +272,35 @@ describe('unescapeJsonString', () => {
     );
   });
 });
+
+describe('parseNarrativeResponse item quantities', () => {
+  const quantitiesFor = (acquired: unknown[], lost: unknown[]) => {
+    const response = {
+      content: JSON.stringify({
+        content: 'You trade potions.',
+        metadata: { itemsAcquired: acquired, itemsLost: lost },
+      }),
+    };
+    const { extractedMetadata } = parseNarrativeResponse(response, 'narrative');
+    return {
+      acquired: extractedMetadata.itemsAcquired?.map((item) => item.quantity),
+      lost: extractedMetadata.itemsLost?.map((item) => item.quantity),
+    };
+  };
+
+  it('turns a quoted whole number into a number', () => {
+    expect(
+      quantitiesFor([{ name: 'Potion', quantity: '3' }], [{ name: 'Rope', quantity: '2' }])
+    ).toEqual({ acquired: [3], lost: [2] });
+  });
+
+  it('drops counts that are not positive whole numbers', () => {
+    const bad = ['three', '', '0', -1, 2.5, null];
+    const result = quantitiesFor(
+      bad.map((quantity) => ({ name: 'Potion', quantity })),
+      bad.map((quantity) => ({ name: 'Rope', quantity }))
+    );
+    expect(result.acquired).toEqual(bad.map(() => undefined));
+    expect(result.lost).toEqual(bad.map(() => undefined));
+  });
+});
