@@ -27,11 +27,24 @@ import { StorageStatus } from '../resilientStorage';
 // calls setState, so use the real store here (it degrades to memory in jsdom).
 jest.unmock('@/state/worldStore');
 
-beforeEach(() => {
+let healthyWrites: jest.SpyInstance;
+
+// jsdom has no IndexedDB, so real saves fall back to memory and report the
+// storage as unavailable. Pretend saves reach disk unless a test says otherwise.
+beforeEach(async () => {
+  _setStorageStatusForTesting(null);
+  const storage = await getResilientStorage();
+  healthyWrites = jest.spyOn(storage, 'setItem').mockResolvedValue(undefined);
+  _setStorageStatusForTesting(null);
   useInventoryStore.setState({ items: {}, entities: {} } as any);
   useLoreStore.setState({ entities: {} } as any);
   useGoalStore.setState({ entities: {} } as any);
   useNPCStore.setState({ entities: {} } as any);
+});
+
+afterEach(() => {
+  healthyWrites.mockRestore();
+  _setStorageStatusForTesting(null);
 });
 
 describe('exportService full-state coverage', () => {
@@ -138,6 +151,8 @@ describe('exportService full-state coverage', () => {
   });
 
   it('rolls every store back, on screen and on disk, when a write throws', async () => {
+    // This test reads the saved copy back, so it needs the real writes.
+    healthyWrites.mockRestore();
     useJournalStore.setState({ entries: { keep: { id: 'keep' } } } as any);
     useNarrativeStore.setState({ segments: {} });
     const payload = {
@@ -248,6 +263,61 @@ describe('exportService full-state coverage', () => {
     ]);
     expect(localStorage.getItem('narraitor_player_decisions')).toContain('Knock');
   });
+
+  it('does not report success when saving falls back to memory mid-import', async () => {
+    useInventoryStore.setState({ items: { keep: { id: 'keep' } } } as any);
+    _setStorageStatusForTesting(null);
+    const storage = await getResilientStorage();
+    const write = jest
+      .spyOn(storage, 'setItem')
+      .mockImplementation(async () => _setStorageStatusForTesting(StorageStatus.UNAVAILABLE));
+    const payload = {
+      version: '1.0.0',
+      exportedAt: '2026-01-01T00:00:00.000Z',
+      worldState: {},
+      characterState: {},
+      sessionState: {},
+      inventoryState: { items: { i9: { id: 'i9' } } },
+    };
+
+    const res = await importFromFile({
+      text: async () => JSON.stringify(payload),
+    } as unknown as File);
+
+    expect(res.success).toBe(false);
+    expect(res.error).toMatch(/some or all of it may not be on disk/);
+    expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
+    write.mockRestore();
+    _setStorageStatusForTesting(null);
+  });
+
+  it.each([StorageStatus.UNAVAILABLE, StorageStatus.UNREADABLE])(
+    'does not report success when storage was already in memory before the import (%s)',
+    async (status) => {
+      useInventoryStore.setState({ items: { keep: { id: 'keep' } } } as any);
+      _setStorageStatusForTesting(status);
+      playerDecisionTracker.clearDecisions();
+      const payload = {
+        version: '1.0.0',
+        exportedAt: '2026-01-01T00:00:00.000Z',
+        worldState: {},
+        characterState: {},
+        sessionState: {},
+        inventoryState: { items: { i9: { id: 'i9' } } },
+        playerDecisions: [{ id: 'd1' }],
+      };
+
+      const res = await importFromFile({
+        text: async () => JSON.stringify(payload),
+      } as unknown as File);
+
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/some or all of it may not be on disk/);
+      expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
+      expect(playerDecisionTracker.getAllDecisions()).toEqual([]);
+      _setStorageStatusForTesting(null);
+    }
+  );
 
   it.each(['already stopped saving', 'finds out while importing'])(
     'reports that nothing was imported when the tab %s',
