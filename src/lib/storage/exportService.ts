@@ -328,10 +328,12 @@ async function importGameState(gameState: unknown): Promise<ImportResult> {
 
     // A write that fails falls back to memory without throwing, so the stores
     // saved before it are on disk and the rest are not. Storage that was already
-    // in memory before the import saves nothing at all. The stores go back so
-    // this tab shows the earlier data. Disk can't be put back from here: the
-    // failed write dropped the storage adapter, so later writes only reach memory.
-    if (settledStatus === StorageStatus.UNAVAILABLE) {
+    // in memory before the import (unavailable, or unreadable after a failed
+    // read) saves nothing at all. Any status but healthy means that. The stores
+    // go back so this tab shows the earlier data. Disk can't be put back from
+    // here: the failed write dropped the storage adapter, so later writes only
+    // reach memory.
+    if (settledStatus !== null) {
       restoreStores.forEach((restore) => restore());
       return { success: false, error: UNSAVED_IMPORT_ERROR };
     }

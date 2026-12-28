@@ -291,30 +291,33 @@ describe('exportService full-state coverage', () => {
     _setStorageStatusForTesting(null);
   });
 
-  it('does not report success when storage was already in memory before the import', async () => {
-    useInventoryStore.setState({ items: { keep: { id: 'keep' } } } as any);
-    _setStorageStatusForTesting(StorageStatus.UNAVAILABLE);
-    playerDecisionTracker.clearDecisions();
-    const payload = {
-      version: '1.0.0',
-      exportedAt: '2026-01-01T00:00:00.000Z',
-      worldState: {},
-      characterState: {},
-      sessionState: {},
-      inventoryState: { items: { i9: { id: 'i9' } } },
-      playerDecisions: [{ id: 'd1' }],
-    };
+  it.each([StorageStatus.UNAVAILABLE, StorageStatus.UNREADABLE])(
+    'does not report success when storage was already in memory before the import (%s)',
+    async (status) => {
+      useInventoryStore.setState({ items: { keep: { id: 'keep' } } } as any);
+      _setStorageStatusForTesting(status);
+      playerDecisionTracker.clearDecisions();
+      const payload = {
+        version: '1.0.0',
+        exportedAt: '2026-01-01T00:00:00.000Z',
+        worldState: {},
+        characterState: {},
+        sessionState: {},
+        inventoryState: { items: { i9: { id: 'i9' } } },
+        playerDecisions: [{ id: 'd1' }],
+      };
 
-    const res = await importFromFile({
-      text: async () => JSON.stringify(payload),
-    } as unknown as File);
+      const res = await importFromFile({
+        text: async () => JSON.stringify(payload),
+      } as unknown as File);
 
-    expect(res.success).toBe(false);
-    expect(res.error).toMatch(/some or all of it may not be on disk/);
-    expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
-    expect(playerDecisionTracker.getAllDecisions()).toEqual([]);
-    _setStorageStatusForTesting(null);
-  });
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/some or all of it may not be on disk/);
+      expect(Object.keys(useInventoryStore.getState().items)).toEqual(['keep']);
+      expect(playerDecisionTracker.getAllDecisions()).toEqual([]);
+      _setStorageStatusForTesting(null);
+    }
+  );
 
   it.each(['already stopped saving', 'finds out while importing'])(
     'reports that nothing was imported when the tab %s',
