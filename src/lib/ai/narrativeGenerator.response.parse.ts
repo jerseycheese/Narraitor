@@ -4,7 +4,7 @@ import { isValidCategory } from '@/lib/inventory/categories';
 import type { InventoryAcquisitionMethod } from '@/types/inventory.types';
 import type { GeneratedCharacterMetadata, LostItemMetadata } from '@/types/narrative.types';
 import type { ParsedNarrativeResponse, NarrativeExtractedMetadata } from './narrativeGenerator.response.types';
-import { validateMood, validateLossReason } from './narrativeGenerator.response.helpers';
+import { validateMood, validateLossReason, validateItemQuantity } from './narrativeGenerator.response.helpers';
 import { stripMarkdownFences, extractJsonObject } from './parseJSON';
 
 /**
@@ -204,14 +204,14 @@ export const parseNarrativeResponse = (
                   const rawItem = item as {
                     name: string;
                     description?: string;
-                    quantity?: number;
+                    quantity?: unknown;
                     acquisitionMethod?: string;
                     categoryHint?: string;
                   };
                   return {
                     name: rawItem.name,
                     description: rawItem.description,
-                    quantity: rawItem.quantity,
+                    quantity: validateItemQuantity(rawItem.quantity),
                     acquisitionMethod:
                       rawItem.acquisitionMethod as InventoryAcquisitionMethod,
                     categoryHint:
@@ -228,14 +228,14 @@ export const parseNarrativeResponse = (
                     const rawItem = item as {
                       name: string;
                       itemId?: string;
-                      quantity?: number;
+                      quantity?: unknown;
                       lossReason?: string;
                       lossContext?: string;
                     };
                     return {
                       name: rawItem.name,
                       itemId: rawItem.itemId,
-                      quantity: rawItem.quantity,
+                      quantity: validateItemQuantity(rawItem.quantity),
                       lossReason: validateLossReason(rawItem.lossReason),
                       lossContext: rawItem.lossContext,
                     } as LostItemMetadata;
