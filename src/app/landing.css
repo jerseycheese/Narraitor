@@ -388,7 +388,6 @@
   color: var(--color-text-primary);
 }
 
-.component-landing-exchange-grid,
 .component-landing-pipeline {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) auto minmax(0, 2.2fr);
@@ -397,7 +396,6 @@
 }
 
 @media (width < 900px) {
-  .component-landing-exchange-grid,
   .component-landing-pipeline {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -494,23 +492,10 @@
   color: var(--color-accent);
 }
 
-.component-landing-typed,
-.component-landing-returned {
+.component-landing-typed {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-/* The left column holds two beats, not one: what someone typed, and the
-   attributes and skills that got built from it. They stack rather than sitting
-   side by side so the reading order stays wrote -> built -> came back. */
-.component-landing-authored {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.component-landing-typed {
   padding: var(--space-5);
 
   /* Fixed dark in both themes, not the canvas inverted. See the note on
@@ -518,32 +503,6 @@
      --color-text-primary. */
   background: var(--brand-typed-surface);
   border-radius: var(--radius-md);
-}
-
-.component-landing-built {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-inline-start: 2px solid var(--color-border);
-  background: var(--brand-page-wash);
-}
-
-/* ─── Lifting text off the drafting grid ───
-   The register's dot field is coarse on purpose (--pattern-dot-grid-image in
-   _register-brand.css) and it reads correctly in the margins and behind the
-   headings. Under a run of body text it does not, so the blocks that sit bare
-   on it get an opaque canvas patch instead of the grid being thinned for the
-   whole surface.
-
-   Only the bare ones. The typed block, the choice rows and the closing band
-   already carry fills of their own and are deliberately absent here.
-
-   No border, no radius, no shadow: the direction rules out cards, so the only
-   thing this may do visibly is stop the dots. */
-.component-landing-returned {
-  padding: var(--space-4);
-  background: var(--brand-page-wash);
 }
 
 /* Definition list, because that is what this is: two terms with a set each.
@@ -858,10 +817,6 @@
 
   .component-landing-heading {
     margin-block-end: var(--space-3);
-  }
-
-  .component-landing-exchange-grid {
-    gap: var(--space-4);
   }
 
   .component-landing-typed {

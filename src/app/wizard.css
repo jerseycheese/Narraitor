@@ -1498,45 +1498,6 @@
   background: var(--color-accent);
 }
 
-/* ─── Inline confirm alert (clear suggestions) ─── */
-
-.wizard-dialog-overlay {
-  display: flex;
-  flex-direction: column;
-  margin-top: var(--space-4);
-}
-
-.wizard-dialog-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.wizard-dialog-panel h3 {
-  margin: 0;
-  font-family: var(--font-interface);
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.wizard-dialog-panel p {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-}
-
-.wizard-dialog-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
 /* ─── Finalize review summary ─── */
 
 .wizard-review-summary {
@@ -1743,11 +1704,6 @@
 :root .wizard-page .wizard-slot-summary-count,
 :root .wizard-page .wizard-skill-level-row {
   font-family: var(--font-system);
-}
-
-:root .wizard-page .wizard-dialog-panel {
-  border-radius: var(--radius-sm);
-  border-style: dashed;
 }
 
 :root .wizard-page .component-portrait-step {
