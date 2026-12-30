@@ -46,6 +46,22 @@ describe('Session Persistence: savedSessions collection', () => {
     resetSessionStore();
   });
 
+  describe('endSession', () => {
+    it('keeps the saved narrative count when the session ends', async () => {
+      useSessionStore.setState({
+        id: 'session-keep',
+        worldId: 'world-1',
+        characterId: 'char-1',
+        status: 'active',
+      });
+      useSessionStore.getState().updateSavedSessionNarrativeCount('session-keep', 5);
+
+      await useSessionStore.getState().endSession();
+
+      expect(useSessionStore.getState().savedSessions['session-keep'].narrativeCount).toBe(5);
+    });
+  });
+
   describe('updateSavedSessionNarrativeCount', () => {
     const setActiveSessionState = (sessionId: string, worldId: string | null, characterId: string | null) => {
       useSessionStore.setState(state => ({

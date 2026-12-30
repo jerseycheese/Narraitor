@@ -251,8 +251,8 @@ export const useSessionStore = create<SessionStore>()(
         endedAt: lifecycleUpdateTime,
       });
 
-      // Save session info without narrative count for now
-      // We'll update it separately to avoid circular dependency
+      // Keep the count already saved for this session; the narrative store
+      // updates it separately to avoid a circular dependency
       const sessionId = state.id!;
       set(prevState => {
         const newSavedSessions = {
@@ -262,7 +262,7 @@ export const useSessionStore = create<SessionStore>()(
             worldId: state.worldId!,
             characterId: state.characterId!,
             lastPlayed: getTimestamp(),
-            narrativeCount: 0, // Will be updated by narrative store
+            narrativeCount: prevState.savedSessions[sessionId]?.narrativeCount ?? 0,
           }
         };
         
