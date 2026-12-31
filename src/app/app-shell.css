@@ -3619,6 +3619,22 @@
   grid-column: 1 / -1;
 }
 
+/* A long NPC list is far taller than its row-mate, so beside Attributes it left
+   a column of dead space. From five NPCs up, give it the full width, and flip
+   the trailing-row parity: the sections after it pair up from the third slot,
+   so a last section alone sits at an odd position. */
+:root .world-detail-npcs:has(.world-detail-npc:nth-child(5)) {
+  grid-column: 1 / -1;
+}
+
+:root .world-detail-npcs:has(.world-detail-npc:nth-child(5)) ~ .world-detail-section:last-child:nth-child(2n) {
+  grid-column: auto;
+}
+
+:root .world-detail-npcs:has(.world-detail-npc:nth-child(5)) ~ .world-detail-section:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 :root .world-detail-section,
 :root .character-detail-section {
   padding: 0;
