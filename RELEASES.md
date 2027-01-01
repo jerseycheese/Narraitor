@@ -23,7 +23,7 @@ Saved data:
 - Choices saved in another tab are kept ([#2453](https://github.com/jerseycheese/Narraitor/pull/2453), for [#2451](https://github.com/jerseycheese/Narraitor/issues/2451)), and using an item no longer wipes the Choice History ([#2435](https://github.com/jerseycheese/Narraitor/pull/2435), for [#2433](https://github.com/jerseycheese/Narraitor/issues/2433)).
 - Reloading while an item is being used no longer loses the item ([#2436](https://github.com/jerseycheese/Narraitor/pull/2436), for [#2434](https://github.com/jerseycheese/Narraitor/issues/2434)).
 - An item count the AI writes as text no longer corrupts the stack ([#2456](https://github.com/jerseycheese/Narraitor/pull/2456), for [#2455](https://github.com/jerseycheese/Narraitor/issues/2455)).
-- Items are only removed when the story says that item was lost, not when a word like "broke" appears somewhere in the passage ([#2440](https://github.com/jerseycheese/Narraitor/pull/2440), for [#2439](https://github.com/jerseycheese/Narraitor/issues/2439)).
+- A word like "broke" in a passage no longer removes every item the passage names. The word and the item now have to be in the same sentence ([#2440](https://github.com/jerseycheese/Narraitor/pull/2440), for [#2439](https://github.com/jerseycheese/Narraitor/issues/2439)).
 - Leaving a story keeps its saved scene count ([#2459](https://github.com/jerseycheese/Narraitor/pull/2459), for [#2458](https://github.com/jerseycheese/Narraitor/issues/2458)).
 
 Backups and imports:
@@ -40,6 +40,7 @@ Stories and worlds:
 - World suggestions made without a key are labeled as starter suggestions ([#2449](https://github.com/jerseycheese/Narraitor/pull/2449), for [#2446](https://github.com/jerseycheese/Narraitor/issues/2446)).
 - The World Type drop-down keeps what you picked, and the recovery prompt's "Start fresh" button is now "Not now", which is what it does ([#2430](https://github.com/jerseycheese/Narraitor/pull/2430), for [#2399](https://github.com/jerseycheese/Narraitor/issues/2399)).
 - On a world page, character portraits are bigger ([#2448](https://github.com/jerseycheese/Narraitor/pull/2448)) and a long character list gets the full width ([#2462](https://github.com/jerseycheese/Narraitor/pull/2462)).
+- Deleting a character now warns that their stories, journal and saved sessions go too ([#2417](https://github.com/jerseycheese/Narraitor/pull/2417)).
 - A lost connection gets its own message ([#2432](https://github.com/jerseycheese/Narraitor/pull/2432), for [#2428](https://github.com/jerseycheese/Narraitor/issues/2428)), and a few other messages say what to do next ([#2418](https://github.com/jerseycheese/Narraitor/pull/2418)).
 
 `semver` and `ws` are updated to clear security advisories ([#2426](https://github.com/jerseycheese/Narraitor/pull/2426), [#2463](https://github.com/jerseycheese/Narraitor/pull/2463)). The remaining change removes unused styles.
@@ -47,7 +48,7 @@ Stories and worlds:
 **Known incomplete**
 
 - Restoring a backup on a nearly full disk can still leave a mix of old and new data after a reload. It now warns you ([#2450](https://github.com/jerseycheese/Narraitor/issues/2450)).
-- Worlds and items already lost to these bugs can't be brought back without a backup.
+- Worlds, items and choice history already lost to these bugs can't be brought back without a backup.
 - Choices saved before this release stay stored under a shortened story id, so the narrator still can't find those, and deleting the story leaves them behind.
 - A browser without `BroadcastChannel` doesn't get the two-tab fix for provider keys.
 - Chapters, scene state and the thread-ledger ending gate remain switched off.
