@@ -111,6 +111,14 @@ export async function decryptSecret(payload: EncryptedPayload): Promise<string> 
 }
 
 /**
+ * Re-read the master key on next use. Another tab may have cleared it and made a
+ * new one.
+ */
+export function forgetCachedEncryptionKey(): void {
+  masterKeyPromise = null;
+}
+
+/**
  * Drop the master key from memory and storage. After this, any previously
  * encrypted payloads become unrecoverable — used by the `forget provider` wipe.
  */
