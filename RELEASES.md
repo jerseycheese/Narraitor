@@ -4,6 +4,61 @@ Releases get tagged manually from `develop` and fast-forwarded to `main`. Each e
 
 ---
 
+## v1.13.5 - 2027-01-01
+
+v1.13.5 fixes two ways a provider key could go wrong: one could be sent to a different provider than the one it was typed for, and one could be lost when two tabs were open. It also stops several more ways saved work could be lost or damaged.
+
+**What's in this release**
+
+Provider keys:
+
+- Picking a different provider in the setup wizard clears the typed key, so it only goes to the provider it was typed for. Changing a custom address clears it too ([#2465](https://github.com/jerseycheese/Narraitor/pull/2465), for [#2464](https://github.com/jerseycheese/Narraitor/issues/2464)).
+- With two tabs open, changing a provider in one no longer deletes a key added in the other, or brings back a removed one ([#2467](https://github.com/jerseycheese/Narraitor/pull/2467), for [#2466](https://github.com/jerseycheese/Narraitor/issues/2466)).
+- A story turn that fails on a rejected key or a rate limit now says so, where it used to offer only a retry ([#2425](https://github.com/jerseycheese/Narraitor/pull/2425), for [#2421](https://github.com/jerseycheese/Narraitor/issues/2421)).
+- The landing page and Settings say more exactly where your key goes ([#2417](https://github.com/jerseycheese/Narraitor/pull/2417)).
+
+Saved data:
+
+- One failed read of browser storage no longer erases every saved world. The page asks you to reload, and the reload brings them back ([#2437](https://github.com/jerseycheese/Narraitor/pull/2437)).
+- Choices saved in another tab are kept ([#2453](https://github.com/jerseycheese/Narraitor/pull/2453), for [#2451](https://github.com/jerseycheese/Narraitor/issues/2451)), and using an item no longer wipes the Choice History ([#2435](https://github.com/jerseycheese/Narraitor/pull/2435), for [#2433](https://github.com/jerseycheese/Narraitor/issues/2433)).
+- Reloading while an item is being used no longer loses the item ([#2436](https://github.com/jerseycheese/Narraitor/pull/2436), for [#2434](https://github.com/jerseycheese/Narraitor/issues/2434)).
+- An item count the AI writes as text no longer corrupts the stack ([#2456](https://github.com/jerseycheese/Narraitor/pull/2456), for [#2455](https://github.com/jerseycheese/Narraitor/issues/2455)).
+- A word like "broke" in a passage no longer removes every item the passage names. The word and the item now have to be in the same sentence ([#2440](https://github.com/jerseycheese/Narraitor/pull/2440), for [#2439](https://github.com/jerseycheese/Narraitor/issues/2439)).
+- Leaving a story keeps its saved scene count ([#2459](https://github.com/jerseycheese/Narraitor/pull/2459), for [#2458](https://github.com/jerseycheese/Narraitor/issues/2458)).
+
+Backups and imports:
+
+- Backups include each session's scene ([#2442](https://github.com/jerseycheese/Narraitor/pull/2442), for [#2441](https://github.com/jerseycheese/Narraitor/issues/2441)).
+- An import that could only be partly saved now says so, where it used to report success ([#2454](https://github.com/jerseycheese/Narraitor/pull/2454), part of [#2450](https://github.com/jerseycheese/Narraitor/issues/2450)).
+
+Stories and worlds:
+
+- The narrator can find a story's own past choices again, and deleting a story removes them ([#2444](https://github.com/jerseycheese/Narraitor/pull/2444), for [#2443](https://github.com/jerseycheese/Narraitor/issues/2443)).
+- If the first scene fails to generate, the story stays empty with a Retry button, and no stock opening is saved in its place ([#2452](https://github.com/jerseycheese/Narraitor/pull/2452), for [#2445](https://github.com/jerseycheese/Narraitor/issues/2445)).
+- The ending loading screen only shows on the story whose ending is being written ([#2429](https://github.com/jerseycheese/Narraitor/pull/2429), for [#2427](https://github.com/jerseycheese/Narraitor/issues/2427)).
+- A new world needs at least one attribute and one skill, so a character can always be made for it ([#2424](https://github.com/jerseycheese/Narraitor/pull/2424), for [#2419](https://github.com/jerseycheese/Narraitor/issues/2419)).
+- World suggestions made without a key are labeled as starter suggestions ([#2449](https://github.com/jerseycheese/Narraitor/pull/2449), for [#2446](https://github.com/jerseycheese/Narraitor/issues/2446)).
+- The World Type drop-down keeps what you picked, and the recovery prompt's "Start fresh" button is now "Not now", which is what it does ([#2430](https://github.com/jerseycheese/Narraitor/pull/2430), for [#2399](https://github.com/jerseycheese/Narraitor/issues/2399)).
+- On a world page, character portraits are bigger ([#2448](https://github.com/jerseycheese/Narraitor/pull/2448)) and a long character list gets the full width ([#2462](https://github.com/jerseycheese/Narraitor/pull/2462)).
+- Deleting a character now warns that their stories, journal and saved sessions go too ([#2417](https://github.com/jerseycheese/Narraitor/pull/2417)).
+- A lost connection gets its own message ([#2432](https://github.com/jerseycheese/Narraitor/pull/2432), for [#2428](https://github.com/jerseycheese/Narraitor/issues/2428)), and a few other messages say what to do next ([#2418](https://github.com/jerseycheese/Narraitor/pull/2418)).
+
+`semver` and `ws` are updated to clear security advisories ([#2426](https://github.com/jerseycheese/Narraitor/pull/2426), [#2463](https://github.com/jerseycheese/Narraitor/pull/2463)). The remaining change removes unused styles.
+
+**Known incomplete**
+
+- Restoring a backup on a nearly full disk can still leave a mix of old and new data after a reload. It now warns you ([#2450](https://github.com/jerseycheese/Narraitor/issues/2450)).
+- Worlds, items and choice history already lost to these bugs can't be brought back without a backup.
+- Choices saved before this release stay stored under a shortened story id, so the narrator still can't find those, and deleting the story leaves them behind.
+- A browser without `BroadcastChannel` doesn't get the two-tab fix for provider keys.
+- Chapters, scene state and the thread-ledger ending gate remain switched off.
+
+**What's next**
+
+- v1 takes bug fixes only. The rest of [#2450](https://github.com/jerseycheese/Narraitor/issues/2450) is next.
+
+---
+
 ## v1.13.4 - 2026-12-14
 
 v1.13.4 fixes a bug that could erase every saved world, along with other ways saved work could be lost, left half replaced, or kept after a delete. It also fixes a few cases where generation stopped or a story showed the wrong screen.
