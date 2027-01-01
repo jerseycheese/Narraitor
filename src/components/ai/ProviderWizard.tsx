@@ -466,6 +466,8 @@ export function ProviderWizard({ onComplete, onCancel }: ProviderWizardProps) {
                 hasUserDeliberatelySetModelRef.current = false;
                 handlers.updateData({
                   mode: data.mode === 'custom' ? 'preset' : 'custom',
+                  // No preset stays picked, so its card can't disagree with the type below.
+                  presetId: '',
                   type: data.mode === 'custom' ? 'gemini' : 'openai-compatible',
                   privacyNote: data.mode === 'custom' ? '' : CUSTOM_PRIVACY_NOTE,
                   requiresApiKey: true,

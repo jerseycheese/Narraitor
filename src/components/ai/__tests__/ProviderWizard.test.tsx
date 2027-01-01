@@ -658,6 +658,18 @@ describe('ProviderWizard', () => {
     expect(screen.getByLabelText(/api key/i)).toHaveValue('');
   });
 
+  test('asks for a preset again after the player leaves the custom endpoint', async () => {
+    const user = userEvent.setup();
+    render(<ProviderWizard />);
+
+    await user.click(screen.getByRole('button', { name: /openrouter/i }));
+    await user.click(screen.getByRole('button', { name: /use a custom endpoint/i }));
+    await user.click(screen.getByRole('button', { name: /use a preset instead/i }));
+
+    expect(screen.getByRole('button', { name: /openrouter/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled();
+  });
+
   test('keeps the typed key when the player picks the same preset again', async () => {
     const user = userEvent.setup();
     render(<ProviderWizard />);
