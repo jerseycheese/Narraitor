@@ -32,6 +32,18 @@ async function getAdapter(): Promise<IndexedDBAdapter | null> {
   return adapterPromise;
 }
 
+// Each tab holds the whole provider list and writes all of it back, so an open
+// tab has to re-read after another one saves or its next write undoes that save.
+const changeChannel =
+  typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined'
+    ? new BroadcastChannel('narraitor-provider-changes')
+    : null;
+
+/** Calls `listener` after another tab saves the provider list. */
+export function onProviderStorageChange(listener: () => void): void {
+  changeChannel?.addEventListener('message', listener);
+}
+
 export function createProviderStorage<T = unknown>(): PersistStorage<T> {
   return {
     getItem: async (name) => {
@@ -59,6 +71,7 @@ export function createProviderStorage<T = unknown>(): PersistStorage<T> {
       if (adapter) {
         try {
           await adapter.setItem(name, serialized);
+          changeChannel?.postMessage(name);
           return;
         } catch {
           // Fall through to localStorage.
@@ -66,6 +79,7 @@ export function createProviderStorage<T = unknown>(): PersistStorage<T> {
       }
       if (hasLocalStorage()) {
         localStorage.setItem(name, serialized);
+        changeChannel?.postMessage(name);
       }
     },
 

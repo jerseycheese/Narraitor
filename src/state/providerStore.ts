@@ -1,12 +1,16 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { generateUniqueId, getTimestamp } from '@/lib/utils';
-import { createProviderStorage } from '@/lib/storage/providerStorage';
+import {
+  createProviderStorage,
+  onProviderStorageChange,
+} from '@/lib/storage/providerStorage';
 import { createPreserveMigrate } from './persistence';
 import {
   clearEncryptionKey,
   decryptSecret,
   encryptSecret,
+  forgetCachedEncryptionKey,
   type EncryptedPayload,
 } from '@/lib/storage/encryption';
 import { validateProviderKey } from '@/lib/ai/validateProviderClient';
@@ -112,6 +116,7 @@ function moveOffRetiredGeminiModel(
 }
 
 let hasHydrated = false;
+let isReadingOtherTab = false;
 const hydrationListeners = new Set<() => void>();
 
 function notifyHydrationChange(hydrated: boolean) {
@@ -291,7 +296,9 @@ export const useProviderStore = create<ProviderStore>()(
       storage: createProviderStorage(),
       version: 2,
       onRehydrateStorage: () => {
-        notifyHydrationChange(false);
+        // A re-read for another tab's save must not go back to "loading": the
+        // providers page would swap in a skeleton and drop a half-filled wizard.
+        if (!isReadingOtherTab) notifyHydrationChange(false);
         return () => {
           notifyHydrationChange(true);
         };
@@ -310,6 +317,14 @@ export const useProviderStore = create<ProviderStore>()(
     }
   )
 );
+
+onProviderStorageChange(() => {
+  forgetCachedEncryptionKey();
+  // onRehydrateStorage runs before rehydrate() returns its promise.
+  isReadingOtherTab = true;
+  void useProviderStore.persist.rehydrate();
+  isReadingOtherTab = false;
+});
 
 function omitKey<T>(record: Record<string, T>, id: string): Record<string, T> {
   const next = { ...record };
