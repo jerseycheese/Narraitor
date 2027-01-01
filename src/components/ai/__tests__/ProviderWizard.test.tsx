@@ -619,6 +619,71 @@ describe('ProviderWizard', () => {
     });
   });
 
+  test.each([
+    ['another preset', [/openrouter/i]],
+    ['a custom endpoint', [/use a custom endpoint/i]],
+  ])('drops the typed key when the player switches to %s', async (_label, buttons) => {
+    const user = userEvent.setup();
+    render(<ProviderWizard />);
+
+    await user.click(screen.getByRole('button', { name: /google gemini/i }));
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+    await user.type(screen.getByLabelText(/api key/i), 'AIza-google-key');
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+    for (const name of buttons) {
+      await user.click(screen.getByRole('button', { name }));
+    }
+    const endpoint = screen.queryByLabelText(/endpoint url/i);
+    if (endpoint) await user.type(endpoint, 'https://api.example.com/v1/chat/completions');
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+
+    expect(screen.getByLabelText(/api key/i)).toHaveValue('');
+    expect(screen.getByRole('button', { name: /load models/i })).toBeDisabled();
+  });
+
+  test('drops the typed key when the player changes the endpoint address', async () => {
+    const user = userEvent.setup();
+    render(<ProviderWizard />);
+
+    await user.click(screen.getByRole('button', { name: /use a custom endpoint/i }));
+    await user.type(screen.getByLabelText(/endpoint url/i), 'https://one.example.com/v1');
+    await user.type(screen.getByLabelText(/^model$/i), 'some-model');
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+    await user.type(screen.getByLabelText(/api key/i), 'key-for-one');
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+    await user.clear(screen.getByLabelText(/endpoint url/i));
+    await user.type(screen.getByLabelText(/endpoint url/i), 'https://two.example.com/v1');
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+
+    expect(screen.getByLabelText(/api key/i)).toHaveValue('');
+  });
+
+  test('asks for a preset again after the player leaves the custom endpoint', async () => {
+    const user = userEvent.setup();
+    render(<ProviderWizard />);
+
+    await user.click(screen.getByRole('button', { name: /openrouter/i }));
+    await user.click(screen.getByRole('button', { name: /use a custom endpoint/i }));
+    await user.click(screen.getByRole('button', { name: /use a preset instead/i }));
+
+    expect(screen.getByRole('button', { name: /openrouter/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^next$/i })).toBeDisabled();
+  });
+
+  test('keeps the typed key when the player picks the same preset again', async () => {
+    const user = userEvent.setup();
+    render(<ProviderWizard />);
+
+    await user.click(screen.getByRole('button', { name: /google gemini/i }));
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+    await user.type(screen.getByLabelText(/api key/i), 'AIza-google-key');
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+    await user.click(screen.getByRole('button', { name: /google gemini/i }));
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+
+    expect(screen.getByLabelText(/api key/i)).toHaveValue('AIza-google-key');
+  });
+
   test('preserves model entered in CustomProviderForm on step 0 when loading models on step 1', async () => {
     mockDiscover.mockResolvedValueOnce({
       models: [

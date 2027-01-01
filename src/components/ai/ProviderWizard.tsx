@@ -284,6 +284,7 @@ export function ProviderWizard({ onComplete, onCancel }: ProviderWizardProps) {
     const preset = getPresetById(presetId);
     if (!preset) return;
     const playerSuppliesEndpoint = preset.requiresEndpoint;
+    const isSameProvider = data.mode === 'preset' && data.presetId === preset.id;
     hasUserDeliberatelySetModelRef.current = false;
     setDiscoveredModels([]);
     setSearchQuery('');
@@ -304,6 +305,8 @@ export function ProviderWizard({ onComplete, onCancel }: ProviderWizardProps) {
       streaming: preset.capabilities.streaming,
       helpUrl: preset.helpUrl,
       privacyNote: preset.privacyNote ?? '',
+      // SECURITY: a typed key must only be sent to the provider it was typed for.
+      apiKey: isSameProvider ? data.apiKey : '',
     });
   };
 
@@ -313,7 +316,8 @@ export function ProviderWizard({ onComplete, onCancel }: ProviderWizardProps) {
     if (updates.model !== undefined) {
       hasUserDeliberatelySetModelRef.current = true;
     }
-    handlers.updateData(updates);
+    // A new address is a new recipient, so the typed key goes with the old one.
+    handlers.updateData(updates.endpoint === undefined ? updates : { ...updates, apiKey: '' });
   };
 
   const handleDiscoverModels = async () => {
@@ -462,10 +466,13 @@ export function ProviderWizard({ onComplete, onCancel }: ProviderWizardProps) {
                 hasUserDeliberatelySetModelRef.current = false;
                 handlers.updateData({
                   mode: data.mode === 'custom' ? 'preset' : 'custom',
+                  // No preset stays picked, so its card can't disagree with the type below.
+                  presetId: '',
                   type: data.mode === 'custom' ? 'gemini' : 'openai-compatible',
                   privacyNote: data.mode === 'custom' ? '' : CUSTOM_PRIVACY_NOTE,
                   requiresApiKey: true,
                   endpointHint: '',
+                  apiKey: '',
                 });
               }}
             >
