@@ -1,44 +1,74 @@
 /**
- * Two open tabs share one saved provider list, so a tab has to re-read it when
- * another one saves.
+ * Two open tabs share one saved provider list. Each "tab" here is its own copy
+ * of the store and its storage, talking over Node's BroadcastChannel (jsdom has
+ * none).
  */
-
-let mockOtherTabSaved: () => void = () => {};
-
-jest.mock('@/lib/storage/providerStorage', () => {
-  const actual = jest.requireActual('@/lib/storage/providerStorage');
-  return {
-    ...actual,
-    onProviderStorageChange: (listener: () => void) => {
-      mockOtherTabSaved = listener;
-    },
-  };
-});
+import { BroadcastChannel as NodeBroadcastChannel } from 'worker_threads';
+import type * as ProviderStoreModule from '../providerStore';
 
 jest.mock('@/lib/storage/encryption', () => ({
+  encryptSecret: jest.fn(async (plaintext: string) => ({
+    ciphertext: plaintext,
+    iv: 'iv',
+  })),
   forgetCachedEncryptionKey: jest.fn(),
 }));
 
-import { getProviderHydration, useProviderStore } from '../providerStore';
+const channels: NodeBroadcastChannel[] = [];
 
-test('another tab saving replaces this tab\'s list', async () => {
-  await useProviderStore.persist.rehydrate();
-  localStorage.setItem(
-    'narraitor-provider-store',
-    JSON.stringify({
-      state: {
-        providers: { added: { id: 'added', name: 'Second' } },
-        activeProviderId: 'added',
-        validationStatus: {},
-      },
-      version: 2,
-    })
-  );
+beforeAll(() => {
+  Object.assign(globalThis, {
+    BroadcastChannel: class extends NodeBroadcastChannel {
+      constructor(name: string) {
+        super(name);
+        channels.push(this);
+      }
+    },
+  });
+});
 
-  mockOtherTabSaved();
+afterAll(() => {
+  channels.forEach((channel) => channel.close());
+  Reflect.deleteProperty(globalThis, 'BroadcastChannel');
+});
+
+const openTab = async () => {
+  let tab!: typeof ProviderStoreModule;
+  jest.isolateModules(() => {
+    tab = require('../providerStore');
+  });
+  await tab.useProviderStore.persist.rehydrate();
+  return tab;
+};
+
+const delivered = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+test('a provider removed in one tab stays removed after the other tab writes', async () => {
+  const first = await openTab();
+  const add = (name: string) =>
+    first.useProviderStore.getState().addProvider({
+      type: 'gemini',
+      name,
+      endpoint: 'https://example.test',
+      model: 'test-model',
+      apiKey: 'test-key',
+      capabilities: { text: true, images: false, streaming: false },
+    });
+  const keptId = await add('Kept');
+  const removedId = await add('Removed');
+  await delivered();
+  const second = await openTab();
+
+  await first.useProviderStore.getState().removeProvider(removedId);
+  await delivered();
   // Still "loaded", so an open setup wizard stays mounted.
-  expect(getProviderHydration()).toBe(true);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(second.getProviderHydration()).toBe(true);
 
-  expect(Object.keys(useProviderStore.getState().providers)).toEqual(['added']);
+  second.useProviderStore.getState().updateAdvancedSettings(keptId, {});
+  await delivered();
+
+  const saved = JSON.parse(
+    localStorage.getItem('narraitor-provider-store') as string
+  );
+  expect(Object.keys(saved.state.providers)).toEqual([keptId]);
 });
