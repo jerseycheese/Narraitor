@@ -14,6 +14,7 @@ import {
   NORM_DESC,
   getTimestamp,
 } from '@/lib/utils';
+import { toFearList } from '@/lib/utils/toFearList';
 import { UserFriendlyError, createStoreError } from '@/lib/utils/errorUtils';
 import { CrudStore } from './crudStore.types';
 import { calculateDerivedStat } from '@/lib/utils/derivedStatCalculator';
@@ -71,6 +72,24 @@ const removeCharacterFromRoster = (
     [worldId]: filteredRoster,
   };
 };
+
+const withTextFears = (
+  characters: Record<EntityID, StoreCharacter>
+): Record<EntityID, StoreCharacter> =>
+  Object.fromEntries(
+    Object.entries(characters ?? {}).map(([id, character]) => [
+      id,
+      character.background?.fears
+        ? {
+            ...character,
+            background: {
+              ...character.background,
+              fears: toFearList(character.background.fears),
+            },
+          }
+        : character,
+    ])
+  );
 
 const buildWorldCharacterIds = (
   characters: Record<EntityID, StoreCharacter>
@@ -780,6 +799,19 @@ export const useCharacterStore: UseBoundStore<StoreApi<CharacterStore>> =
           state?.syncDerivedState?.();
         },
         migrate: createPreserveMigrate(getInitialState),
+        // Saved characters can hold fears as objects, which crash any screen
+        // that renders them.
+        merge: (persisted, current) => {
+          const state = {
+            ...current,
+            ...(persisted as Partial<CharacterStore>),
+          };
+
+          return {
+            ...state,
+            characters: withTextFears(state.characters),
+          };
+        },
       }
     )
   );

@@ -3,6 +3,7 @@ import Logger from '../utils/logger';
 import { validateWorld } from '@/lib/utils/typeGuards';
 import { extractJsonObject } from '@/lib/ai/parseJSON';
 import { truncate } from '@/lib/utils/formatters';
+import { toFearList } from '@/lib/utils/toFearList';
 import type { ProviderCredential } from '@/lib/ai/providers/types';
 
 // Character level range for generated characters
@@ -341,10 +342,11 @@ CRITICAL INSTRUCTIONS:
     if (!characterData.background.motivation || typeof characterData.background.motivation !== 'string') {
       characterData.background.motivation = 'Seeking their place in the world.';
     }
-    if (!Array.isArray(characterData.background.fears) || characterData.background.fears.length === 0) {
+    characterData.background.fears = toFearList(characterData.background.fears);
+    if (characterData.background.fears.length === 0) {
       characterData.background.fears = ['The unknown', 'Being forgotten'];
     }
-    
+
     // Check for duplicate names (case-insensitive)
     const normalizedExistingNames = existingNames.map(name => name.toLowerCase());
     if (normalizedExistingNames.includes(characterData.name.toLowerCase())) {
